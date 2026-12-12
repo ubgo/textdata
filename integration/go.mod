@@ -4,7 +4,7 @@ go 1.24
 
 require (
 	github.com/ubgo/textdata v0.1.6
-	github.com/ubgo/textdata/dotenv v0.1.11
+	github.com/ubgo/textdata/dotenv v0.1.12
 	github.com/ubgo/textdata/jsonc v0.1.10
 	github.com/ubgo/textdata/plugins/aws v0.1.4
 	github.com/ubgo/textdata/plugins/extends v0.1.4
