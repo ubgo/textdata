@@ -17,7 +17,8 @@ import (
 // ctx bounds only the wait for the lock: when its deadline passes the error
 // wraps atomicfile.ErrLockTimeout. A missing file opens empty, as with Open,
 // and is created at 0600 only if fn adds something. When fn returns an error
-// nothing is written and that error is returned as is. When fn leaves the
+// nothing is written and that error is returned as is; an edit the file
+// refused (ErrInvalidKey) is returned the same way. When fn leaves the
 // rendered bytes unchanged nothing is written, so a no-op Update does not
 // touch the file's mtime. Save runs every SaveGuard as usual.
 //
@@ -42,6 +43,11 @@ func Update(ctx context.Context, path string, fn func(f *File) error, opts ...Op
 	before := f.Render()
 	if err := fn(f); err != nil {
 		return err
+	}
+	// An edit fn made that the file could not read back (ErrInvalidKey) left
+	// the bytes alone; report it rather than a silent no-op.
+	if f.editErr != nil {
+		return f.editErr
 	}
 	if after := f.Render(); after == before && (f.existed || after == "") {
 		return nil

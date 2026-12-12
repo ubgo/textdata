@@ -1,0 +1,12 @@
+func (f *File) Save() error {
+	if f.opts.err != nil {
+		return f.opts.err
+	}
+	if f.editErr != nil {
+		return f.editErr
+	}
+	if f.Path == "" {
+		return fmt.Errorf("dotenv: no path set; use Open, or set Path before Save")
+	}
+	return f.writeTo(f.Path, f.mode)
+}

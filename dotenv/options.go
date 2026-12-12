@@ -12,7 +12,9 @@ import (
 
 // EscapeMode selects how quoted values are decoded: which backslash sequences
 // inside double quotes become other characters, and whether `\'` keeps a
-// single-quoted value open.
+// single-quoted value open. EscapeCompose also selects Compose's line grammar
+// (inline comments, carriage returns, backticks, the byte order mark, the key
+// charset and blanks); see EscapeCompose.
 //
 // The two modes disagree on real files, which is why this is a choice rather
 // than a default someone has to work around: `"cost \$5"` is `cost \$5` under
@@ -25,10 +27,14 @@ type EscapeMode int
 // ds:def id=escapemodes-pqfu7w85 owner=@maintainers stability=stable
 
 const (
-	// EscapeExtended interprets \n, \r, \t, \" and \\ inside double quotes —
-	// what most .env tooling outside Docker does, and what most application
-	// developers expect. Every other backslash sequence is kept as written.
-	// Single-quoted values are fully literal. This is the default.
+	// EscapeExtended interprets \n, \r, \t, \" and \\ inside double quotes;
+	// every other backslash sequence is kept as written. Single-quoted and
+	// backtick values are fully literal. This is the default, and this
+	// package's own dialect: it is close to godotenv and Node dotenv, which
+	// also decode \n and \r, but not the same (godotenv, for one, drops the
+	// backslash of every other sequence, so "\t" is "t" there). Its grammar is
+	// unchanged since v0.1.4, so files already on disk read the same; the
+	// README lists where it differs from godotenv and from Compose.
 	EscapeExtended EscapeMode = iota
 
 	// EscapeCompose reads quoted values exactly as Docker Compose does
@@ -40,6 +46,23 @@ const (
 	// value. Use it for files Docker Compose also reads. Write a Windows path
 	// or a regex in single quotes, where a backslash means itself in both
 	// modes.
+	//
+	// It also reads lines with Compose's grammar (compose-go v2.18.0):
+	//
+	//   - an unquoted value ends at a space followed by '#'; after a tab the
+	//     '#' is part of the value, and the value is trimmed of any Unicode
+	//     space;
+	//   - a carriage return before a line break inside a quoted value is part
+	//     of the value;
+	//   - a backtick is plain text, not a quote;
+	//   - a leading UTF-8 byte order mark is skipped;
+	//   - a key may hold any Unicode letter or digit, and the blanks around a
+	//     key, before a value and before `export` are Compose's (\v, \f and
+	//     U+00A0 too).
+	//
+	// Set writes only what Compose reads back: no backtick quotes, `\'` for a
+	// single quote inside a literal value, and a CRLF file's value line breaks
+	// as bare "\n". Known differences that remain are listed in the README.
 	EscapeCompose
 )
 

@@ -34,13 +34,15 @@
 //
 // Backslash escapes are decoded only inside quotes, and which ones depends on
 // the EscapeMode passed with WithEscapes. The default, EscapeExtended, decodes
-// \n, \r, \t, \" and \\ inside double quotes, as Node dotenv and godotenv do,
-// and keeps single-quoted values fully literal. EscapeCompose reads quoted
-// values exactly as Docker Compose does: the XSI echo escapes, octal \0NNN and
-// \$ (a literal dollar) inside double quotes, and `\'` as an escaped quote
-// inside single quotes. Unquoted values are never escape-decoded in either
-// mode, and a newline in a quoted value can also be a real newline in the
-// file.
+// \n, \r, \t, \" and \\ inside double quotes, close to but not the same as
+// Node dotenv and godotenv, and keeps single-quoted values fully literal; its
+// grammar is unchanged since v0.1.4. EscapeCompose reads a file exactly as
+// Docker Compose does: the XSI echo escapes, octal \0NNN and \$ (a literal
+// dollar) inside double quotes, `\'` as an escaped quote inside single
+// quotes, and Compose's line grammar (inline comments, carriage returns,
+// backticks, the byte order mark, Unicode keys). Unquoted values are never
+// escape-decoded in either mode, and a newline in a quoted value can also be a
+// real newline in the file.
 //
 // # Scope: a parser and editor, not a loader
 //
@@ -288,14 +290,19 @@ func NewPair(key, value string) *Entry {
 //
 // Each line is prefixed with "# " unless it already begins with "#", so a caller
 // can pass either plain text or pre-decorated lines without ending up with "##".
+// An argument holding line breaks is split at them and each line is prefixed,
+// so comment text can never become an active setting in the file.
 func NewComment(lines ...string) *Entry {
 	raw := make([]string, 0, len(lines))
-	for _, l := range lines {
-		if strings.HasPrefix(strings.TrimLeft(l, " \t"), "#") {
-			raw = append(raw, l)
-			continue
+	for _, arg := range lines {
+		for _, l := range strings.Split(arg, "\n") {
+			l = strings.TrimSuffix(l, "\r")
+			if strings.HasPrefix(strings.TrimLeft(l, " \t"), "#") {
+				raw = append(raw, l)
+				continue
+			}
+			raw = append(raw, "# "+l)
 		}
-		raw = append(raw, "# "+l)
 	}
 	if len(raw) == 0 {
 		raw = []string{"#"}
@@ -330,6 +337,12 @@ type File struct {
 	// opts is the dialect this file was parsed with, retained so expansion
 	// behaves consistently with parsing.
 	opts options
+
+	// editErr is the first edit refused because the file could not read it
+	// back (a key the grammar does not accept). Set and Append have no error
+	// return, so Save and SaveAs report it, the same way they report an
+	// option error from Parse.
+	editErr error
 }
 
 // Open reads and parses path.
@@ -524,6 +537,9 @@ func (f *File) Save() error {
 	if f.opts.err != nil {
 		return f.opts.err
 	}
+	if f.editErr != nil {
+		return f.editErr
+	}
 	if f.Path == "" {
 		return fmt.Errorf("dotenv: no path set; use Open, or set Path before Save")
 	}
@@ -550,6 +566,9 @@ func (f *File) Save() error {
 func (f *File) SaveAs(path string) error {
 	if f.opts.err != nil {
 		return f.opts.err
+	}
+	if f.editErr != nil {
+		return f.editErr
 	}
 	if path == "" {
 		return fmt.Errorf("dotenv: SaveAs needs a path")

@@ -1,0 +1,28 @@
+func Update(ctx context.Context, path string, fn func(f *File) error, opts ...Option) error {
+	lk, err := atomicfile.Lock(ctx, path)
+	if err != nil {
+		return fmt.Errorf("dotenv: update %s: %w", path, err)
+	}
+	// The unlock error is dropped deliberately: by then the save has either
+	// succeeded (and is durable) or its own error is being returned, and the
+	// OS releases the lock with the descriptor regardless.
+	defer func() { _ = lk.Close() }()
+
+	f, err := Open(path, opts...)
+	if err != nil {
+		return err
+	}
+	before := f.Render()
+	if err := fn(f); err != nil {
+		return err
+	}
+	// An edit fn made that the file could not read back (ErrInvalidKey) left
+	// the bytes alone; report it rather than a silent no-op.
+	if f.editErr != nil {
+		return f.editErr
+	}
+	if after := f.Render(); after == before && (f.existed || after == "") {
+		return nil
+	}
+	return f.Save()
+}

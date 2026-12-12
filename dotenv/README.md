@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://pkg.go.dev/github.com/ubgo/textdata/dotenv"><img src="https://pkg.go.dev/badge/github.com/ubgo/textdata/dotenv.svg" alt="Go Reference on pkg.go.dev"></a>
   <img src="https://img.shields.io/badge/dependencies-stdlib%20%2B%20textdata%20base-2ea44f" alt="Standard library plus the textdata base module">
-  <img src="https://img.shields.io/badge/coverage-100%25%20lib-2ea44f" alt="Statement coverage: 100% library">
+  <img src="https://img.shields.io/badge/coverage-99.5%25%20lib-2ea44f" alt="Statement coverage: 99.5% library">
 </p>
 
 A comment-preserving `.env` parser, editor, and CLI for Go. The library (`github.com/ubgo/textdata/dotenv`) has no third-party dependencies (it imports only the standard library and the stdlib-only textdata base) for reading, editing, and writing dotenv files with byte-exact round-tripping and full Docker Compose interpolation; the CLI (`dotenvctl`, also reachable as `textdatactl dotenv`) adds environment-variable management from the shell — get/set/unset, an environment drift matrix, effective-config diff, `run`, and secrets sync to GitHub Actions and Vercel. Open source, fuzz-tested, and built for the twelve-factor configuration workflow.
@@ -18,7 +18,7 @@ go install github.com/ubgo/textdata/dotenv/cli/cmd/dotenvctl@latest    # the CLI
 go install github.com/ubgo/textdata/cmd/textdatactl@latest             # or the umbrella CLI: textdatactl dotenv …
 ```
 
-Status: released; the current tag is `dotenv/v0.1.6`.
+Status: released; the current tag is `dotenv/v0.1.10`.
 
 **Quickstart** — open a file, read a value raw and expanded, change another, save. The comment and the reference survive byte for byte:
 
@@ -696,14 +696,14 @@ Every `.env` construct in common use, including the full [Docker Compose interpo
 | Unquoted | `SIMPLE=xyz123` | ✅ |
 | Double-quoted | `VAR="VAL"` | ✅ |
 | Single-quoted, literal | `VAR='VAL'` | ✅ |
-| Backtick, literal | ``VAR=`VAL` `` | ✅ |
-| Backtick multiline | ``KEY=`line one``<br>``line two` `` | ✅ |
+| Backtick, literal | ``VAR=`VAL` `` | ✅ — default mode only; under `EscapeCompose` a backtick is plain text, as in Compose |
+| Backtick multiline | ``KEY=`line one``<br>``line two` `` | ✅ — default mode only |
 | Double-quoted multiline | `KEY="line one`<br>`line two"` | ✅ |
 | Spaces around `=` | `KEY = value` | ✅ |
 | `export` prefix | `export KEY=value` | ✅ |
 | Empty value | `KEY=` | ✅ |
 | `KEY: value` — colon delimiter | `FOO: bar` | ✅ — in the Compose grammar and Node dotenv's parser; the author's delimiter and the spacing around it are preserved on edit |
-| Key charset: letters, digits, `_` `.` `-` `[` `]` | `spring.datasource.url=x`, `2FA_SECRET=x` | ✅ — Compose's charset, a superset of Node dotenv's and godotenv's `[\w.-]` |
+| Key charset: letters, digits, `_` `.` `-` `[` `]` | `spring.datasource.url=x`, `2FA_SECRET=x` | ✅ — Compose's charset, a superset of Node dotenv's and godotenv's `[\w.-]`; ASCII letters and digits in the default mode, any Unicode letter or digit under `EscapeCompose`, as in Compose |
 
 ### Comments
 
@@ -755,9 +755,44 @@ func ExampleEscapeCompose() {
 }
 ```
 
-A Windows path or a regex belongs in single quotes, where a backslash means itself in both modes; in double quotes both modes turn `C:\new` into a newline. Backtick quoting is this package's own extension: Compose has no backtick quotes and reads such a value as plain text, backticks included. `Set` writes backticks only for a value holding `$` and a single quote (under `EscapeCompose` also `$` and a trailing backslash), where no quote Compose knows can keep the `$` literal.
+A Windows path or a regex belongs in single quotes, where a backslash means itself in both modes; in double quotes both modes turn `C:\new` into a newline.
 
-Outside quote decoding, three differences from compose-go remain in both modes: a tab before `#` starts an inline comment here (Compose needs a space), a CR inside a multi-line quoted value of a CRLF file is dropped here (Compose keeps it), and backticks quote a value here (Compose reads them as text). Expansion differs in one place: a reference to a key defined further down, which Compose leaves unset and this package resolves.
+### Line grammar by mode
+
+`EscapeCompose` also reads lines with Compose's grammar, so a file Docker Compose reads means the same here; every row is pinned against the compose-go v2.18.0 line that decides it in `compose_grammar_test.go`. The default grammar is unchanged since `v0.1.4`, so files already on disk read as they always have.
+
+| In the file | `EscapeExtended` (default) | `EscapeCompose` |
+|---|---|---|
+| `K=a<tab>#b` | `a`: a tab or a space before `#` starts a comment | `a<tab>#b`: only a space before `#` does |
+| a CRLF file with `K="a`, `b"` on two lines | `a\nb`: the CR is part of the line ending | `a\r\nb`: the CR is part of the value |
+| ``K=`a b` `` | `a b`: backticks quote a literal value | `` `a b` ``: plain text, backticks included, and interpolated |
+| a UTF-8 byte order mark before the first key | the first line is not a pair | skipped |
+| `Ключ=v`, `é9=v` | not a pair: keys are ASCII | a pair |
+| `\v`, `\f` or U+00A0 around a key or before a value, a space before `export` | not blanks | blanks, as Compose's `isSpace` |
+| trailing Unicode space after a bare value | kept (only spaces and tabs are trimmed) | trimmed |
+
+A random comparison of `EscapeCompose` against compose-go v2.18.0 (about 180,000 generated files and 580,000 values per run, mixing every rule above) finds no difference outside the ones listed below.
+
+Differences from Compose that remain under `EscapeCompose`, each on purpose:
+
+- **Text after a closing quote.** In `K="a"B=1` Compose reads a second key `B`; here one line is one entry, so `B=1` is kept as text after `K`'s value and a human reading the file sees what the editor sees.
+- **Forward references.** `A=${B}` with `B` defined further down: Compose leaves `B` unset, this package resolves it (see [Variable expansion](#variable-expansion)).
+- **Malformed `${`.** Compose refuses the whole file for an unbalanced `${`; this package keeps it as written.
+- **Lines Compose refuses.** A key with a space or an invalid character, an empty key and an unterminated quote make Compose refuse the whole file; this package keeps the line (`KindOther`, or a value running to the end of the file) so the rest of the file stays editable.
+
+How `Set` writes each value is chosen per mode: every candidate rendering is read back with the file's grammar first, so `Get` after a reload returns the value exactly, carriage returns included. A value holding `$` is kept literal in single quotes; in the default mode a value holding a single quote too goes in backticks, and under `EscapeCompose`, which has no backtick quotes, its single quotes are written as `\'`. Only a value no literal quote can carry (in the default mode one holding `$`, `'` and `` ` ``, or a CR before a line break; under `EscapeCompose` one with a backslash right before a quote or at the end) is double-quoted, and its `$` stays a reference.
+
+The default mode is this package's own dialect: it is close to godotenv (v1.5.1) and Node dotenv, which also decode `\n` and `\r` in double quotes, but not the same. Where godotenv reads a line differently:
+
+| In the file | `EscapeExtended` | godotenv v1.5.1 |
+|---|---|---|
+| `"a\tb"`, `"a\qb"`, `"a\$b"` | tab; `\q` and `\$` kept as written | `atb`, `aqb`, `a$b`: the backslash of any other sequence is dropped |
+| `"a\\"` | `a\` | an error: a quote after a backslash never closes |
+| `'it\'s'` | `it\` | `it\'s` |
+| ``K=`tick` `` | `tick` | `` `tick` `` |
+| `K=a<VT>` | `a<VT>` | `a`: every Unicode space is trimmed |
+| a byte order mark, a Unicode key | not a pair | an error for the whole file |
+| `  export K=v` | not a pair | `K=v` |
 
 ### Interpolation
 
@@ -1001,13 +1036,13 @@ Every symbol below, with the guide section and runnable example for each, is in 
 
 | | |
 |---|---|
-| Statement coverage — library | 100.0% |
+| Statement coverage — library | 99.5% |
 | Statement coverage — CLI | `envkit` 99.0%, `dotenvcmd` 98.8%, `discover` 100.0% |
 | Runnable `Example` functions (library) | 96 |
 | Fuzz properties | 8 |
 | Third-party dependencies (library) | 0 |
 
-Re-measure with `go test -cover ./...` in this directory and in `cli/`; the numbers above are the measured ones (2026-11-12), not rounded claims. From the repository root, `task test` runs every module and `task check` is the full gate.
+Re-measure with `go test -cover ./...` in this directory and in `cli/`; the numbers above are the measured ones (library 2026-12-12, CLI 2026-11-12), not rounded claims. From the repository root, `task test` runs every module and `task check` is the full gate.
 
 Conformance is asserted by tests, not claimed — `conformance_test.go` has one assertion per syntax rule in the tables above. Every Go block on this page is copied from a runnable `Example` (compiled and output-checked by `go test`); the `snippet:` marker above each block names the file and region it comes from.
 
@@ -1017,7 +1052,7 @@ Conformance is asserted by tests, not claimed — `conformance_test.go` has one 
 |---|---|
 | `FuzzParseRender` | parse → render returns the input byte for byte, for *any* input |
 | `FuzzParseIsIdempotent` | re-processing a file never drifts |
-| `FuzzSetRoundTrip` | whatever `Set` writes, the parser reads back identically |
+| `FuzzSetRoundTrip` | whatever `Set` writes, the parser reads back identically, in both modes, LF and CRLF files, any value |
 | `FuzzSetIsIdempotent` | repeating an edit produces no churn |
 | `FuzzExpandTerminates` | expansion always halts and never panics |
 | `FuzzAppendRoundTrip` | whatever `Append` places, the parser reads back identically |
@@ -1038,6 +1073,7 @@ Worth stating because all three passed 100% line coverage — coverage proves ev
 2. **Mixed line endings were normalised.** A single whole-file CRLF flag turned `"\r\n\n"` into `"\r\n\r\n"`. Terminators are now preserved per line. Caught by `FuzzParseRender`.
 3. **Parsing was quadratic.** The lookahead for multi-line values pre-trimmed carriage returns by copying the entire remaining line slice — once per pair. A 5 MB file took 23 seconds; trimming lazily brought it to 0.14. Found by measuring, not by a test, which is why `TestParse_ScalesLinearly` now exists.
 4. **`A=$A$A` hung the process.** A depth bound alone cannot stop a value that branches at every level — bounded at 32, that is still 2³² expansions. Cycles are now cut by variable name. Caught by `FuzzExpandTerminates`.
+5. **A carriage return was lost on a reload.** `FuzzSetRoundTrip` used to skip values holding a CR, calling it a limit of the format; it was a writer bug. A CR right before a line break inside quotes, or at the end of a bare value in an LF file, was written raw and read back as part of the line ending. `Set` now writes it as `\r` inside double quotes (or keeps it raw where the grammar keeps it), and every fuzz property runs every value in both modes (`dotenv/v0.1.10`).
 
 Two further properties surfaced **hazards rather than bugs**, both now pinned by their own tests: appending after an unterminated quote, and `Restore` picking the last of several disabled entries. Neither is fixable — the first is a malformed source, the second is the "last wins" rule this package applies everywhere — so they are documented instead of papered over.
 

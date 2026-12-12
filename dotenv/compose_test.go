@@ -500,7 +500,7 @@ func TestValueEndsOnThisLine(t *testing.T) {
 	}
 
 	for rhs, want := range tests {
-		if got := valueEndsOnThisLine(rhs); got != want {
+		if got := valueEndsOnThisLine(rhs, EscapeExtended); got != want {
 			t.Errorf("valueEndsOnThisLine(%q) = %v, want %v", rhs, got, want)
 		}
 	}

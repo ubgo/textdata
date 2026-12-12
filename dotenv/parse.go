@@ -4,13 +4,16 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // ds:def id=keyclass-46et9zsb owner=@maintainers stability=stable
 
-// keyClass is the set of characters a variable name may contain — Docker
-// Compose's charset (compose-go accepts letters, digits, '_', '.', '-', '[',
-// ']'), which is a superset of Node dotenv's and godotenv's `[\w.-]`. Matching
+// keyClass is the set of characters a variable name may contain in the default
+// grammar — the ASCII part of Docker Compose's charset (compose-go accepts
+// letters, digits, '_', '.', '-', '[', ']'; its letters and digits are any
+// Unicode ones, which EscapeCompose reads with composeKeyClass), a superset of
+// Node dotenv's and godotenv's `[\w.-]`. Matching
 // the widest mainstream implementation means a file any of those tools reads
 // loses no keys here: dotted keys (`spring.datasource.url`), hyphenated keys
 // (`MY-SERVICE-TOKEN`), digit-first keys (`2FA_SECRET`), and bracketed keys
@@ -68,6 +71,87 @@ var inheritedRe = regexp.MustCompile(`^[ \t]*(?:export[ \t]+)?(` + keyClass + `+
 // PASSWORD=a#b is part of the password, not the start of a comment.
 var inlineCommentRe = regexp.MustCompile(`[ \t]#`)
 
+// composeSpace is compose-go's isSpace (dotenv/parser.go L290-L296): the
+// blanks it skips around a key and before a value. Wider than " \t", and it
+// deliberately leaves out the line break.
+const composeSpace = `[\t\v\f\r \x{85}\x{A0}]`
+
+// composeKeyClass is the key charset compose-go accepts (dotenv/parser.go
+// L128-L133): any Unicode letter or number plus '_', '.', '-', '[' and ']'.
+const composeKeyClass = `[\p{L}\p{N}_.\-\[\]]`
+
+// grammar is the line grammar one EscapeMode reads with. The default keeps the
+// grammar this package has always had, so files already on disk read the
+// same; EscapeCompose uses compose-go's, so a file Compose also reads means
+// the same thing here.
+type grammar struct {
+	// pair, inherited and inlineComment play the roles of pairRe,
+	// inheritedRe and inlineCommentRe; key matches a whole key.
+	pair, inherited, inlineComment, key *regexp.Regexp
+	// blank is the cutset trimmed before a value.
+	blank string
+	// trimBare trims the end of an unquoted value.
+	trimBare func(string) string
+	// bom reports whether a leading UTF-8 byte order mark is skipped.
+	bom bool
+	// backtick reports whether a backtick opens a quoted value.
+	backtick bool
+	// keepCR reports whether a quoted value spanning lines keeps the carriage
+	// return before each line break it contains.
+	keepCR bool
+}
+
+// extendedGrammar is the default grammar, unchanged since v0.1.4.
+var extendedGrammar = &grammar{
+	pair:          pairRe,
+	inherited:     inheritedRe,
+	inlineComment: inlineCommentRe,
+	key:           regexp.MustCompile(`^` + keyClass + `+$`),
+	blank:         " \t",
+	trimBare:      func(s string) string { return strings.TrimRight(s, " \t") },
+	backtick:      true,
+}
+
+// composeGrammar is compose-go v2.18.0's line grammar (dotenv/parser.go,
+// godotenv.go). Each field cites the line that decides it.
+var composeGrammar = &grammar{
+	// Leading blanks: getStatementStart skips unicode.IsSpace (L82, L258-L265).
+	// export: exportRegex `^export\s+` then isSpace (L20, L105-L109). Around the
+	// key: the key loop skips isSpace (L116-L118) and the delimiter is = or :
+	// (L121).
+	pair: regexp.MustCompile(`^([\pZ\t\v\f\r\x{85}]*(?:export[\t\f\r ]+)?` + composeSpace + `*(` +
+		composeKeyClass + `+)` + composeSpace + `*[=:])(.*)$`),
+	inherited: regexp.MustCompile(`^[\pZ\t\v\f\r\x{85}]*(?:export[\t\f\r ]+)?` + composeSpace + `*(` +
+		composeKeyClass + `+)` + composeSpace + `*$`),
+	// An unquoted value ends at the first space followed by '#' (L168); a tab
+	// before '#' is part of the value.
+	inlineComment: regexp.MustCompile(` #`),
+	key:           regexp.MustCompile(`^` + composeKeyClass + `+$`),
+	// The value starts after isSpace (L155).
+	blank: "\t\v\f\r \u0085\u00a0",
+	// An unquoted value is trimmed with unicode.IsSpace (L169).
+	trimBare: func(s string) string { return strings.TrimRightFunc(s, unicode.IsSpace) },
+	// godotenv.go L56-L58 drops a leading BOM before parsing.
+	bom: true,
+	// hasQuotePrefix knows only " and ' (L267-L279): a backtick is text.
+	backtick: false,
+	// The quoted scan copies every byte up to the closing quote, a carriage
+	// return included (L177-L193).
+	keepCR: true,
+}
+
+// grammarFor returns the grammar mode reads with.
+func grammarFor(mode EscapeMode) *grammar {
+	if mode == EscapeCompose {
+		return composeGrammar
+	}
+	return extendedGrammar
+}
+
+// utf8BOM is the byte order mark some Windows editors put at the start of a
+// file.
+const utf8BOM = "\ufeff"
+
 // parse ingests whole-file content. Separate from Load so parsing is testable
 // without a filesystem, and so Parse can reuse it.
 func (f *File) parse(content string) {
@@ -99,11 +183,20 @@ func (f *File) parse(content string) {
 		}
 	}
 
+	g := grammarFor(f.opts.escapes)
+
 	for i := 0; i < len(lines); i++ {
 		// raw keeps any trailing \r so Render reproduces the exact bytes;
 		// everything downstream parses the trimmed form.
 		raw := lines[i]
 		line := strings.TrimSuffix(raw, "\r")
+		cr := len(line) < len(raw)
+		// bom is a byte order mark the grammar skips. It stays in Raw, and in
+		// a pair's prefix, so the file renders and edits back with it.
+		bom := ""
+		if i == 0 && g.bom && strings.HasPrefix(line, utf8BOM) {
+			bom, line = utf8BOM, line[len(utf8BOM):]
+		}
 		trimmed := strings.TrimSpace(line)
 
 		switch {
@@ -113,17 +206,17 @@ func (f *File) parse(content string) {
 			observe(e)
 
 		case strings.HasPrefix(trimmed, "#"):
-			e := f.parseComment(line, raw)
+			e := f.parseComment(line, raw, g)
 			f.entries = append(f.entries, e)
 			observe(e)
 
 		default:
-			m := pairRe.FindStringSubmatch(line)
+			m := g.pair.FindStringSubmatch(line)
 			if m == nil {
 				// Not a pair. A bare name is a Compose "inherited" declaration
 				// (see KindInherited); anything else is unrecognised and kept
 				// verbatim.
-				if im := inheritedRe.FindStringSubmatch(line); im != nil {
+				if im := g.inherited.FindStringSubmatch(line); im != nil {
 					inh := &Entry{Kind: KindInherited, Key: im[1], Raw: []string{raw}, attached: true}
 					f.entries = append(f.entries, inh)
 					observe(inh)
@@ -134,14 +227,14 @@ func (f *File) parse(content string) {
 				observe(other)
 				continue
 			}
-			e := &Entry{Kind: KindPair, Key: m[2], prefix: m[1], Raw: []string{raw}, attached: true}
+			e := &Entry{Kind: KindPair, Key: m[2], prefix: bom + m[1], Raw: []string{raw}, attached: true}
 			// A quoted value may run past this physical line; whatever it
 			// consumes joins this entry's Raw so the block edits as one unit.
 			// The lookahead is passed UNTRIMMED and each line is trimmed only
 			// if a multi-line value actually consumes it. Pre-trimming copied
 			// the whole remaining file for every pair, which made parsing
 			// quadratic: a 5 MB file took 23 seconds.
-			consumed := parseValue(m[3], lines[i+1:], e, f.opts)
+			consumed := parseValue(m[3], cr, lines[i+1:], e, f.opts)
 			for range consumed {
 				i++
 				e.Raw = append(e.Raw, lines[i])
@@ -158,7 +251,7 @@ func (f *File) parse(content string) {
 // Without this, "# DB_USER=admin" would mean something different depending on
 // who commented it: Unset records the key, a human editor does not. Same text,
 // same intent, so they must parse the same way.
-func (f *File) parseComment(line, raw string) *Entry {
+func (f *File) parseComment(line, raw string, g *grammar) *Entry {
 	marker := strings.Index(line, "#")
 	body := line[marker+1:]
 
@@ -170,8 +263,8 @@ func (f *File) parseComment(line, raw string) *Entry {
 	prefix := line[marker : marker+1+spaces]
 	body = body[spaces:]
 
-	m := pairRe.FindStringSubmatch(body)
-	if m == nil || !valueEndsOnThisLine(m[3]) || colonProse(m[1], m[3]) {
+	m := g.pair.FindStringSubmatch(body)
+	if m == nil || !valueEndsOnThisLine(m[3], f.opts.escapes) || colonProse(m[1], m[3]) {
 		return &Entry{Kind: KindComment, Raw: []string{raw}, attached: true}
 	}
 
@@ -183,7 +276,7 @@ func (f *File) parseComment(line, raw string) *Entry {
 		Raw:           []string{raw},
 		attached:      true,
 	}
-	parseValue(m[3], nil, e, f.opts)
+	parseValue(m[3], false, nil, e, f.opts)
 	return e
 }
 
@@ -233,16 +326,21 @@ func colonProse(head, rhs string) bool {
 // A commented-out multi-line block cannot be reassembled — each of its lines is
 // a separate comment entry — so only a self-contained assignment is treated as a
 // disabled pair. Otherwise "# KEY=\"one" would become a pair whose value is an
-// unterminated quote.
-func valueEndsOnThisLine(rhs string) bool {
-	v := strings.TrimLeft(rhs, " \t")
+// unterminated quote. mode decides it as parseValue does: under EscapeCompose
+// `\'` does not close a single-quoted value and a backtick is plain text.
+func valueEndsOnThisLine(rhs string, mode EscapeMode) bool {
+	g := grammarFor(mode)
+	v := strings.TrimLeft(rhs, g.blank)
 	switch {
 	case strings.HasPrefix(v, `"`):
 		_, _, closed := scanDoubleQuoted(v[1:], EscapeCompose)
 		return closed
+	case strings.HasPrefix(v, "'") && mode == EscapeCompose:
+		_, _, closed := scanComposeQuoted(v[1:], '\'')
+		return closed
 	case strings.HasPrefix(v, "'"):
 		return strings.IndexByte(v[1:], '\'') >= 0
-	case strings.HasPrefix(v, "`"):
+	case strings.HasPrefix(v, "`") && g.backtick:
 		return strings.IndexByte(v[1:], '`') >= 0
 	default:
 		return true
@@ -259,32 +357,64 @@ func trimEOL(line string) string {
 // e.inlineComment.
 //
 // rest holds the FOLLOWING physical lines; the return value is how many of them
-// a multi-line quoted value consumed.
-func parseValue(rhs string, rest []string, e *Entry, opts options) int {
-	s := strings.TrimLeft(rhs, " \t")
+// a multi-line quoted value consumed. cr reports that rhs's own line ended in
+// "\r\n", which a grammar with keepCR puts back when the value runs past it.
+func parseValue(rhs string, cr bool, rest []string, e *Entry, opts options) int {
+	g := grammarFor(opts.escapes)
+	s := strings.TrimLeft(rhs, g.blank)
+	ml := multiLine{rest: rest, cr: cr, keepCR: g.keepCR}
 
 	switch {
 	case strings.HasPrefix(s, `"`):
 		e.quote = quoteDouble
-		return parseDoubleQuoted(s[1:], rest, e, opts)
+		return parseDoubleQuoted(s[1:], ml, e, opts)
 	case strings.HasPrefix(s, `'`):
 		e.quote = quoteSingle
 		if opts.escapes == EscapeCompose {
-			return parseComposeSingleQuoted(s[1:], rest, e)
+			return parseComposeSingleQuoted(s[1:], ml, e)
 		}
-		return parseLiteralQuoted(s[1:], rest, e, '\'')
-	case strings.HasPrefix(s, "`"):
+		return parseLiteralQuoted(s[1:], ml, e, '\'')
+	case strings.HasPrefix(s, "`") && g.backtick:
 		e.quote = quoteBacktick
-		return parseLiteralQuoted(s[1:], rest, e, '`')
+		return parseLiteralQuoted(s[1:], ml, e, '`')
 	default:
 		e.quote = quoteNone
-		return parseBare(s, e)
+		return parseBare(s, e, g)
 	}
+}
+
+// multiLine is what a quoted value needs to run past its first line: the
+// following physical lines, whether the first line ended in "\r\n", and
+// whether the grammar keeps that carriage return as value content.
+type multiLine struct {
+	rest   []string
+	cr     bool
+	keepCR bool
+}
+
+// line returns physical line n of the value (0 is the opening line, whose
+// text is passed separately) with its terminator's "\r" removed, and the "\r"
+// to append to it when the value continues past it. The default grammar drops
+// that "\r", as it always has; EscapeCompose keeps it, as Compose does.
+func (m multiLine) line(n int) (text, eol string) {
+	text = trimEOL(m.rest[n])
+	if m.keepCR && len(text) < len(m.rest[n]) {
+		eol = "\r"
+	}
+	return text, eol
+}
+
+// firstEOL is line's eol for the opening line.
+func (m multiLine) firstEOL() string {
+	if m.keepCR && m.cr {
+		return "\r"
+	}
+	return ""
 }
 
 // parseDoubleQuoted handles a value opening with a double quote, spanning lines
 // until the quote closes.
-func parseDoubleQuoted(s string, rest []string, e *Entry, opts options) int {
+func parseDoubleQuoted(s string, ml multiLine, e *Entry, opts options) int {
 	value, remainder, closed := scanDoubleQuoted(s, opts.escapes)
 	if closed {
 		e.Value = value
@@ -292,60 +422,61 @@ func parseDoubleQuoted(s string, rest []string, e *Entry, opts options) int {
 		return 0
 	}
 
-	parts := []string{value}
-	for n, raw := range rest {
-		line := trimEOL(raw)
+	parts := []string{value + ml.firstEOL()}
+	for n := range ml.rest {
+		line, eol := ml.line(n)
 		v, rem, ok := scanDoubleQuoted(line, opts.escapes)
-		parts = append(parts, v)
 		if ok {
+			parts = append(parts, v)
 			e.Value = strings.Join(parts, "\n")
 			e.inlineComment = rem
 			return n + 1
 		}
+		parts = append(parts, v+eol)
 	}
 
 	// Unterminated at EOF. Everything consumed becomes the value; preservation
 	// still holds because Raw is verbatim, so rendering an untouched file is
 	// unaffected by the malformed quote.
 	e.Value = strings.Join(parts, "\n")
-	return len(rest)
+	return len(ml.rest)
 }
 
 // parseLiteralQuoted handles a fully literal value delimited by quote — single
 // quotes or backticks. No escape processing at all, so the closing delimiter is
 // simply the next occurrence of it, and the value may span lines.
-func parseLiteralQuoted(s string, rest []string, e *Entry, quote byte) int {
+func parseLiteralQuoted(s string, ml multiLine, e *Entry, quote byte) int {
 	if idx := strings.IndexByte(s, quote); idx >= 0 {
 		e.Value = s[:idx]
 		e.inlineComment = s[idx+1:]
 		return 0
 	}
 
-	parts := []string{s}
-	for n, raw := range rest {
-		line := trimEOL(raw)
+	parts := []string{s + ml.firstEOL()}
+	for n := range ml.rest {
+		line, eol := ml.line(n)
 		if idx := strings.IndexByte(line, quote); idx >= 0 {
 			parts = append(parts, line[:idx])
 			e.Value = strings.Join(parts, "\n")
 			e.inlineComment = line[idx+1:]
 			return n + 1
 		}
-		parts = append(parts, line)
+		parts = append(parts, line+eol)
 	}
 
 	e.Value = strings.Join(parts, "\n")
-	return len(rest)
+	return len(ml.rest)
 }
 
 // parseBare handles an unquoted value, which ends at an inline comment or at
 // end of line, with trailing whitespace trimmed.
-func parseBare(s string, e *Entry) int {
-	if loc := inlineCommentRe.FindStringIndex(s); loc != nil {
-		e.Value = strings.TrimRight(s[:loc[0]], " \t")
+func parseBare(s string, e *Entry, g *grammar) int {
+	if loc := g.inlineComment.FindStringIndex(s); loc != nil {
+		e.Value = g.trimBare(s[:loc[0]])
 		e.inlineComment = s[loc[0]:]
 		return 0
 	}
-	e.Value = strings.TrimRight(s, " \t")
+	e.Value = g.trimBare(s)
 	return 0
 }
 
@@ -461,7 +592,7 @@ func decodeComposeEscapes(s string) string {
 // compose-go does no decoding inside single quotes and never interpolates,
 // with one exception: `\'` is a quote that does not close the value. Every
 // other backslash is kept, so `'a\nb'` is the four bytes a, \, n, b.
-func parseComposeSingleQuoted(s string, rest []string, e *Entry) int {
+func parseComposeSingleQuoted(s string, ml multiLine, e *Entry) int {
 	value, remainder, closed := scanComposeQuoted(s, '\'')
 	if closed {
 		e.Value = value
@@ -469,19 +600,21 @@ func parseComposeSingleQuoted(s string, rest []string, e *Entry) int {
 		return 0
 	}
 
-	parts := []string{value}
-	for n, raw := range rest {
-		v, rem, ok := scanComposeQuoted(trimEOL(raw), '\'')
-		parts = append(parts, v)
+	parts := []string{value + ml.firstEOL()}
+	for n := range ml.rest {
+		line, eol := ml.line(n)
+		v, rem, ok := scanComposeQuoted(line, '\'')
 		if ok {
+			parts = append(parts, v)
 			e.Value = strings.Join(parts, "\n")
 			e.inlineComment = rem
 			return n + 1
 		}
+		parts = append(parts, v+eol)
 	}
 
 	e.Value = strings.Join(parts, "\n")
-	return len(rest)
+	return len(ml.rest)
 }
 
 // ds:def id=decodeescape-w7neknhj owner=@maintainers stability=stable

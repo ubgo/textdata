@@ -23,6 +23,48 @@ import (
 // defeat the call while reporting success.
 var ErrAnchorNotFound = errors.New("dotenv: anchor key not found")
 
+// ErrInvalidKey is returned, wrapped with the key, for a new pair whose key
+// the file's grammar does not read back as that key: an empty key, one with a
+// space, '=', '#' or a line break, or a character outside the key charset
+// (non-ASCII letters are accepted under EscapeCompose only). Written as is,
+// such a line reads back as another key, as an inherited name, or as
+// nothing; `K=V` as a key would even set K.
+//
+// SetAfter, SetBefore, InsertAfter and InsertBefore return it and change
+// nothing. Set and Append have no error return: they leave the file as it
+// was, and Save and SaveAs return the error, so a corrupt file is never
+// written. Match it with errors.Is.
+var ErrInvalidKey = errors.New("dotenv: invalid key")
+
+// checkKey reports ErrInvalidKey for a key this file's grammar would not read
+// back.
+func (f *File) checkKey(key string) error {
+	if grammarFor(f.opts.escapes).key.MatchString(key) {
+		return nil
+	}
+	return fmt.Errorf("%w: %q", ErrInvalidKey, key)
+}
+
+// refuse records the first refused edit for Save and SaveAs to report.
+func (f *File) refuse(err error) {
+	if f.editErr == nil {
+		f.editErr = err
+	}
+}
+
+// checkNew returns the first ErrInvalidKey among entries that attach would
+// render as new pairs.
+func (f *File) checkNew(entries []*Entry) error {
+	for _, e := range entries {
+		if e != nil && e.Kind == KindPair && !e.attached {
+			if err := f.checkKey(e.Key); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // shellRun executes a $(command) substitution through the shared runner,
 // shell.Run, with no deadline: `sh -c` on Unix-likes, PowerShell on Windows.
 // WithCommandContext bounds it; see options.command.
@@ -269,7 +311,13 @@ func (f *File) ExpandedMap() (map[string]string, error) {
 //     otherwise, a double-quoted block when it contains newlines, and
 //     single- or backtick-quoted when it contains '$', so the value is stored
 //     literally. The entry's quote style is updated with it, so GetExpanded
-//     agrees before and after the file is saved and read again.
+//     agrees before and after the file is saved and read again. Every
+//     rendering is read back with the file's grammar before it is used, so
+//     Get after a reload returns value, carriage returns included.
+//
+// A new key the grammar would not read back (see ErrInvalidKey) is refused:
+// the file is unchanged, created is false, and Save and SaveAs return the
+// error.
 func (f *File) Set(key, value string) (created bool) {
 	for i := len(f.entries) - 1; i >= 0; i-- {
 		e := f.entries[i]
@@ -284,6 +332,10 @@ func (f *File) Set(key, value string) (created bool) {
 		return false
 	}
 
+	if err := f.checkKey(key); err != nil {
+		f.refuse(err)
+		return false
+	}
 	f.Append(NewPair(key, value))
 	return true
 }
@@ -357,8 +409,15 @@ const commentMarker = "# "
 //	    dotenv.NewComment("----------", "DATABASE", "----------"),
 //	    dotenv.NewPair("DB_HOST", "localhost"),
 //	)
+//
+// A new pair whose key the grammar would not read back (see ErrInvalidKey) is
+// left out, and Save and SaveAs then return the error.
 func (f *File) Append(entries ...*Entry) {
 	for _, e := range entries {
+		if err := f.checkNew([]*Entry{e}); err != nil {
+			f.refuse(err)
+			continue
+		}
 		f.entries = append(f.entries, f.attach(e))
 	}
 }
@@ -366,7 +425,8 @@ func (f *File) Append(entries ...*Entry) {
 // InsertAfter places entries immediately after the anchor key's entry.
 //
 // Returns ErrAnchorNotFound and changes nothing when the anchor has no active
-// entry. Like Append, this is literal placement — use SetAfter for upsert
+// entry, and ErrInvalidKey and changes nothing when a new pair's key cannot be
+// read back. Like Append, this is literal placement — use SetAfter for upsert
 // semantics.
 func (f *File) InsertAfter(anchorKey string, entries ...*Entry) error {
 	return f.insert(anchorKey, entries, true)
@@ -382,6 +442,9 @@ func (f *File) insert(anchorKey string, entries []*Entry, after bool) error {
 	idx := f.indexOfActive(anchorKey)
 	if idx < 0 {
 		return fmt.Errorf("%w: %q", ErrAnchorNotFound, anchorKey)
+	}
+	if err := f.checkNew(entries); err != nil {
+		return err
 	}
 
 	at := idx
@@ -418,7 +481,12 @@ func (f *File) attach(e *Entry) *Entry {
 	out.attached = true
 	switch e.Kind {
 	case KindPair:
-		out.Raw, out.quote = renderPair(e.prefix, e.Value, e.inlineComment, f.eol(), f.opts.escapes)
+		// A pair built as an Entry literal rather than with NewPair has no
+		// prefix; without one its line would hold only the value.
+		if out.prefix == "" {
+			out.prefix = e.Key + "="
+		}
+		out.Raw, out.quote = renderPair(out.prefix, e.Value, e.inlineComment, f.eol(), f.opts.escapes)
 	default:
 		out.Raw = make([]string, len(e.Raw))
 		for i, l := range e.Raw {
@@ -489,6 +557,9 @@ func (f *File) Inherited() []string {
 // of its lines parses as a separate comment, so only the first is recognised as
 // a disabled pair. Within one session, where Unset kept the block together,
 // Restore reverses it completely.
+//
+// Restoring a key that is active again (Set after Unset) leaves two active
+// entries; the later one wins, as with any duplicate, and Count reports 2.
 func (f *File) Restore(key string) bool {
 	for i := len(f.entries) - 1; i >= 0; i-- {
 		e := f.entries[i]
@@ -524,6 +595,12 @@ func (f *File) Unset(key string, del bool) (found bool) {
 			return true
 		}
 		for j, line := range e.Raw {
+			// A byte order mark stays first in the file, so the commented
+			// line still reads as a disabled pair after a reload.
+			if rest, ok := strings.CutPrefix(line, utf8BOM); ok {
+				e.Raw[j] = utf8BOM + commentMarker + rest
+				continue
+			}
 			e.Raw[j] = commentMarker + line
 		}
 		e.Kind = KindDisabledPair

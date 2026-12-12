@@ -5,6 +5,9 @@ import (
 	"testing"
 )
 
+// modes is every EscapeMode; a property that holds for one must hold for both.
+var modes = []EscapeMode{EscapeExtended, EscapeCompose}
+
 // FuzzParseRender asserts the package's central invariant against arbitrary
 // input: parsing and re-rendering an untouched file returns it byte for byte.
 //
@@ -18,13 +21,16 @@ func FuzzParseRender(f *testing.F) {
 		"A=1\r\nB=2\r\n", "export A=1 # note\n", "not a pair\n",
 		"A=${B}\n", "A=$$\n", "A=\"unterminated\n", "=bad\n",
 		"A=a=b\n", "   \n\t\n", "A=héllo\n", "A=\\\n",
+		"\ufeffA=1\n", "A=\"x\r\ny\"\r\n", "Ключ=v\n", "A=a\t#b\n",
 	} {
 		f.Add(s)
 	}
 
 	f.Fuzz(func(t *testing.T, in string) {
-		if got := Parse(in).Render(); got != in {
-			t.Errorf("round trip changed the input:\n got: %q\nwant: %q", got, in)
+		for _, m := range modes {
+			if got := Parse(in, WithEscapes(m)).Render(); got != in {
+				t.Errorf("%v: round trip changed the input:\n got: %q\nwant: %q", m, got, in)
+			}
 		}
 	})
 }
@@ -37,9 +43,11 @@ func FuzzParseIsIdempotent(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, in string) {
-		once := Parse(in).Render()
-		if twice := Parse(once).Render(); once != twice {
-			t.Errorf("parsing is not idempotent:\n once: %q\ntwice: %q", once, twice)
+		for _, m := range modes {
+			once := Parse(in, WithEscapes(m)).Render()
+			if twice := Parse(once, WithEscapes(m)).Render(); once != twice {
+				t.Errorf("%v: parsing is not idempotent:\n once: %q\ntwice: %q", m, once, twice)
+			}
 		}
 	})
 }
@@ -54,43 +62,58 @@ func FuzzSetRoundTrip(f *testing.F) {
 	for _, s := range []string{
 		"", "simple", "with space", "multi\nline", `"quoted"`, "'single'",
 		"`backtick`", `back\slash`, "#hash", "$VAR", "a=b", "héllo", "\t",
+		"a\r\nb", "a\r", "\r", "$\r\n'`", "it's $5", `p$ss\`, "\va\v", "a\t#b",
 	} {
 		f.Add(s)
 	}
 
 	f.Fuzz(func(t *testing.T, value string) {
-		// A carriage return cannot survive: the format is line-based, so the
-		// parser reads it as a terminator. Skipping documents the one genuine
-		// limit rather than hiding it.
-		if strings.ContainsRune(value, '\r') {
-			t.Skip("carriage returns are line terminators, not value content")
-		}
-
-		// Each source style the edited entry may start from: bare, a literal
-		// quote with a spaced comment, and a double quote with a tight one.
-		for _, src := range []string{"K=placeholder\n", "A=x\nK='p' # c\n", "A=x\nK=\"p\"#c\n"} {
-			file := Parse(src)
-			file.Set("K", value)
-			rendered := file.Render()
-
-			reread := Parse(rendered)
-			back, ok := reread.Get("K")
-			if !ok {
-				t.Fatalf("Set(%q) produced output with no K:\n%q", value, rendered)
-			}
-			if back != value {
-				t.Errorf("Set(%q) → Get = %q\nrendered: %q", value, back, rendered)
-			}
-
-			// The meaning must survive too: what GetExpanded reports in this
-			// session is what it reports after the file is read again.
-			mem, _, memErr := file.GetExpanded("K")
-			disk, _, diskErr := reread.GetExpanded("K")
-			if mem != disk || (memErr == nil) != (diskErr == nil) {
-				t.Errorf("Set(%q): GetExpanded in memory = %q (%v), re-read = %q (%v)\nrendered: %q", value, mem, memErr, disk, diskErr, rendered)
+		// Each mode, each line ending, and each source style the edited entry
+		// may start from: bare, a literal quote with a spaced comment, a double
+		// quote with a tight one, a quote followed by text that is no comment,
+		// and a leading byte order mark.
+		for _, m := range modes {
+			for _, src := range []string{
+				"K=placeholder\n", "A=x\nK='p' # c\n", "A=x\nK=\"p\"#c\n", "A=x\r\nK=p\r\n",
+				"K=\"p\" junk\n", "\ufeffK=p\n",
+			} {
+				setRoundTrip(t, m, src, value)
 			}
 		}
 	})
+}
+
+// setRoundTrip is FuzzSetRoundTrip's check for one mode and source.
+func setRoundTrip(t *testing.T, m EscapeMode, src, value string) {
+	t.Helper()
+	file := Parse(src, WithEscapes(m))
+	file.Set("K", value)
+	rendered := file.Render()
+
+	reread := Parse(rendered, WithEscapes(m))
+	back, ok := reread.Get("K")
+	if !ok {
+		t.Fatalf("%v: Set(%q) produced output with no K:\n%q", m, value, rendered)
+	}
+	if back != value {
+		t.Errorf("%v: Set(%q) → Get = %q\nrendered: %q", m, value, back, rendered)
+	}
+
+	// The meaning must survive too: what GetExpanded reports in this
+	// session is what it reports after the file is read again.
+	mem, _, memErr := file.GetExpanded("K")
+	disk, _, diskErr := reread.GetExpanded("K")
+	if mem != disk || (memErr == nil) != (diskErr == nil) {
+		t.Errorf("%v: Set(%q): GetExpanded in memory = %q (%v), re-read = %q (%v)\nrendered: %q", m, value, mem, memErr, disk, diskErr, rendered)
+	}
+	// The file around the edit is untouched, and a second Set of the
+	// same value is a no-op.
+	if got, _ := file.Get("K"); got != value {
+		t.Errorf("%v: Get after Set(%q) = %q", m, value, got)
+	}
+	if again := Parse(rendered, WithEscapes(m)); again.Set("K", value) || again.Render() != rendered {
+		t.Errorf("%v: Set(%q) on the re-read file changed it:\n%q\n%q", m, value, rendered, again.Render())
+	}
 }
 
 // FuzzSetIsIdempotent asserts a repeated edit produces no churn, which is what
@@ -101,20 +124,18 @@ func FuzzSetIsIdempotent(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, value string) {
-		if strings.ContainsRune(value, '\r') {
-			t.Skip("carriage returns are line terminators, not value content")
-		}
+		for _, m := range modes {
+			file := Parse("K=start\n# keep me\n", WithEscapes(m))
+			file.Set("K", value)
+			once := file.Render()
+			file.Set("K", value)
 
-		file := Parse("K=start\n# keep me\n")
-		file.Set("K", value)
-		once := file.Render()
-		file.Set("K", value)
-
-		if twice := file.Render(); twice != once {
-			t.Errorf("Set(%q) twice differs:\n once: %q\ntwice: %q", value, once, twice)
-		}
-		if !strings.Contains(once, "# keep me") {
-			t.Errorf("Set(%q) destroyed the comment:\n%q", value, once)
+			if twice := file.Render(); twice != once {
+				t.Errorf("%v: Set(%q) twice differs:\n once: %q\ntwice: %q", m, value, once, twice)
+			}
+			if !strings.Contains(once, "# keep me") {
+				t.Errorf("%v: Set(%q) destroyed the comment:\n%q", m, value, once)
+			}
 		}
 	})
 }
@@ -131,13 +152,15 @@ func FuzzExpandTerminates(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, in string) {
-		file := Parse(in)
-		// A panic or a hang is the failure; the values are unchecked because
-		// arbitrary input has no expected output.
-		for _, k := range file.Keys() {
-			_, _, _ = file.GetExpanded(k)
+		for _, m := range modes {
+			file := Parse(in, WithEscapes(m))
+			// A panic or a hang is the failure; the values are unchecked
+			// because arbitrary input has no expected output.
+			for _, k := range file.Keys() {
+				_, _, _ = file.GetExpanded(k)
+			}
+			_, _ = file.ExpandedMap()
 		}
-		_, _ = file.ExpandedMap()
 	})
 }
 
@@ -151,36 +174,41 @@ func FuzzAppendRoundTrip(f *testing.F) {
 	f.Add("A=1\r\n", "v")
 
 	f.Fuzz(func(t *testing.T, src, value string) {
-		if strings.ContainsRune(value, '\r') {
-			t.Skip("carriage returns are line terminators, not value content")
-		}
-		// A source ending inside an unterminated quote swallows whatever is
-		// appended, because the open quote keeps consuming lines. The file was
-		// already malformed; nothing appended to it can be found again. Probe
-		// for that rather than guessing from the text — see
-		// TestAppend_UnterminatedQuoteSwallowsWhatFollows.
-		probe := Parse(src)
-		probe.Append(NewPair("VOLT_PROBE", "1"))
-		if !Parse(probe.Render()).Has("VOLT_PROBE") {
-			t.Skip("source ends inside an unterminated quote")
-		}
-
-		file := Parse(src)
-		file.Append(NewComment("note"), NewPair("APPENDED", value), NewBlank())
-		rendered := file.Render()
-
-		back, ok := Parse(rendered).Get("APPENDED")
-		if !ok {
-			t.Fatalf("Append produced output with no APPENDED:\n%q", rendered)
-		}
-		if back != value {
-			t.Errorf("Append(%q) → Get = %q\nrendered: %q", value, back, rendered)
-		}
-		// Everything that was already there must survive untouched.
-		if !strings.HasPrefix(rendered, Parse(src).Render()) {
-			t.Errorf("Append disturbed the existing content:\n%q", rendered)
+		for _, m := range modes {
+			appendRoundTrip(t, m, src, value)
 		}
 	})
+}
+
+// appendRoundTrip is FuzzAppendRoundTrip's check for one mode.
+func appendRoundTrip(t *testing.T, m EscapeMode, src, value string) {
+	t.Helper()
+	// A source ending inside an unterminated quote swallows whatever is
+	// appended, because the open quote keeps consuming lines. The file was
+	// already malformed; nothing appended to it can be found again. Probe for
+	// that rather than guessing from the text — see
+	// TestAppend_UnterminatedQuoteSwallowsWhatFollows.
+	probe := Parse(src, WithEscapes(m))
+	probe.Append(NewPair("VOLT_PROBE", "1"))
+	if !Parse(probe.Render(), WithEscapes(m)).Has("VOLT_PROBE") {
+		return
+	}
+
+	file := Parse(src, WithEscapes(m))
+	file.Append(NewComment("note"), NewPair("APPENDED", value), NewBlank())
+	rendered := file.Render()
+
+	back, ok := Parse(rendered, WithEscapes(m)).Get("APPENDED")
+	if !ok {
+		t.Fatalf("%v: Append produced output with no APPENDED:\n%q", m, rendered)
+	}
+	if back != value {
+		t.Errorf("%v: Append(%q) → Get = %q\nrendered: %q", m, value, back, rendered)
+	}
+	// Everything that was already there must survive untouched.
+	if !strings.HasPrefix(rendered, Parse(src, WithEscapes(m)).Render()) {
+		t.Errorf("%v: Append disturbed the existing content:\n%q", m, rendered)
+	}
 }
 
 // FuzzDisableEnableIsReversible asserts Unset followed by Restore returns the
@@ -189,37 +217,45 @@ func FuzzAppendRoundTrip(f *testing.F) {
 func FuzzDisableEnableIsReversible(f *testing.F) {
 	for _, s := range []string{
 		"A=1\n", "  A  =  1  \n", "export A=1 # note\n", "A=\"one\ntwo\"\n",
-		"A=1\r\n", "A=\n", "A='lit'\n", "A=`tick`\n", "#A=1\n", "   #  A=1\n",
+		"A=1\r\n", "A=\n", "A='lit'\n", "A=`tick`\n", "#A=1\n", "   #  A=1\n", "\ufeffA=1\n",
 	} {
 		f.Add(s)
 	}
 
 	f.Fuzz(func(t *testing.T, src string) {
-		file := Parse(src)
-		if !file.Has("A") {
-			t.Skip("nothing to disable")
-		}
-		// Restore targets the LAST disabled entry for the key, so a disabled
-		// entry sitting after the one Unset just created is what comes back.
-		// The round trip is exact only when there is no such entry — see
-		// TestRestore_TargetsTheLastDisabledEntry.
-		for _, d := range file.Disabled() {
-			if d.Key == "A" {
-				t.Skip("an existing disabled A would be restored instead")
-			}
-		}
-		before := file.Render()
-
-		if !file.Unset("A", false) {
-			t.Fatal("Unset reported not found for an active key")
-		}
-		if !file.Restore("A") {
-			t.Fatalf("Restore could not reverse Unset:\n%q", file.Render())
-		}
-		if after := file.Render(); after != before {
-			t.Errorf("disable → enable was lossy:\n before: %q\n  after: %q", before, after)
+		for _, m := range modes {
+			disableEnable(t, m, src)
 		}
 	})
+}
+
+// disableEnable is FuzzDisableEnableIsReversible's check for one mode.
+func disableEnable(t *testing.T, m EscapeMode, src string) {
+	t.Helper()
+	file := Parse(src, WithEscapes(m))
+	if !file.Has("A") {
+		return // nothing to disable
+	}
+	// Restore targets the LAST disabled entry for the key, so a disabled
+	// entry sitting after the one Unset just created is what comes back. The
+	// round trip is exact only when there is no such entry — see
+	// TestRestore_TargetsTheLastDisabledEntry.
+	for _, d := range file.Disabled() {
+		if d.Key == "A" {
+			return
+		}
+	}
+	before := file.Render()
+
+	if !file.Unset("A", false) {
+		t.Fatalf("%v: Unset reported not found for an active key", m)
+	}
+	if !file.Restore("A") {
+		t.Fatalf("%v: Restore could not reverse Unset:\n%q", m, file.Render())
+	}
+	if after := file.Render(); after != before {
+		t.Errorf("%v: disable → enable was lossy:\n before: %q\n  after: %q", m, before, after)
+	}
 }
 
 // FuzzPluginsNeverAffectBytes is the firewall as a property: for ANY input, a

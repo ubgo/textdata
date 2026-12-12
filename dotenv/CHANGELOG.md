@@ -4,6 +4,28 @@ All notable changes to `github.com/ubgo/textdata/dotenv` are listed here. The fo
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-13
+
+A full audit of the package against its own docs, against compose-go v2.18.0 and against godotenv v1.5.1. The default mode reads every file already on disk exactly as before; every fix there is on the writer side.
+
+### Fixed
+
+- `Set`, `Append` and the `Insert`/`SetAfter`/`SetBefore` family no longer lose a carriage return. A CR right before a line break inside quotes, or at the end of a bare value in an LF file, was written as raw bytes and read back as part of the line ending, in both modes. `Set` now reads every candidate rendering back with the file's grammar before it uses it, writes such a CR as the `\r` escape inside double quotes in the default mode, and keeps it raw where `EscapeCompose` keeps it. `FuzzSetRoundTrip`, `FuzzSetIsIdempotent` and `FuzzAppendRoundTrip` no longer skip values with a CR, and every fuzz property now runs both modes.
+- `Set` no longer writes a bare value before an inline comment that bare text would absorb: after `K="v" note` (text after a closing quote that is not a comment), `Set("K", "w")` wrote `K=w note`, which read back as `w note`. It now writes `K="w" note`.
+- A new key the grammar cannot read back is refused instead of written: `Set("K=V", "v")` used to append `K=V="v"`, which read back as key `K` with value `V="v"`; `Set("export K", …)` wrote an inherited declaration; a key with a space, `#` or a line break was written and then invisible. `Set` and `Append` now leave the file unchanged and `Save`, `SaveAs` and `Update` return the new `ErrInvalidKey`; `SetAfter`, `SetBefore`, `InsertAfter` and `InsertBefore` return it at once.
+- `NewComment` with a line break in its text wrote the second line uncommented, so `NewComment("note\nB=1")` added an active `B`. Each line is now prefixed.
+- A `KindPair` built as an `Entry` literal (no `NewPair`) was written without its key. `Append` now writes `KEY=value` for it.
+- `Unset` on the first pair of a file with a UTF-8 byte order mark put the comment marker before the mark; the line then read back as a comment, not a disabled pair. The marker now goes after the mark.
+- `EscapeCompose` now reads lines with Compose's grammar, not only quoted values, each rule pinned in `compose_grammar_test.go` against the compose-go line that decides it: only a space before `#` starts an inline comment (`K=a\t#b` is `a\t#b`); a CR before a line break inside a quoted value is kept; a backtick is plain text, not a quote, and the value is interpolated; a leading byte order mark is skipped; keys may hold any Unicode letter or digit; `\v`, `\f` and U+00A0 are blanks around a key and a value and before `export`; and a bare value is trimmed of any Unicode space. These were the three differences 0.1.9 documented plus four more a random comparison found. Behaviour change for `EscapeCompose` callers only.
+- Under `EscapeCompose`, `Set` never writes backtick quotes (Compose would keep the backticks as text): a value with `$` and a single quote is written in single quotes with `\'`, and a CRLF file's line breaks inside a value are written as bare `\n`, so Compose reads no extra CR.
+- A commented `# K='it\'s'` under `EscapeCompose` is now a disabled pair, as `\'` does not close the value there.
+
+### Documentation
+
+- The README's new "Line grammar by mode" section lists both grammars side by side, the differences from Compose that remain on purpose (text after a closing quote, forward references, a malformed `${`, lines Compose refuses), and where the default mode differs from godotenv v1.5.1. The `EscapeExtended` docs no longer claim it decodes "as Node dotenv and godotenv do": it is this package's own dialect.
+- `Restore` documents that restoring a key that is active again leaves two active entries.
+- Test tables for every edge case the audit covered, in both modes: empty files, BOM, CRLF, missing final newline, `export`, spacing, empty values, `=` values, duplicates, invalid and Unicode keys, a 1 MiB line, unterminated and nested quotes, `#` in values, inline comments, multi-line values, escapes in every quote style, and expansion (`${A}`, defaults, unset names, self-reference, cycles, `$$`).
+
 ## [0.1.9] - 2026-12-12
 
 ### Fixed
