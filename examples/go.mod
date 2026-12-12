@@ -7,7 +7,7 @@ require (
 	github.com/ubgo/textdata v0.1.6
 	github.com/ubgo/textdata/clikit v0.1.5
 	github.com/ubgo/textdata/cmd/textdatactl v0.1.5
-	github.com/ubgo/textdata/dotenv v0.1.12
+	github.com/ubgo/textdata/dotenv v0.1.13
 	github.com/ubgo/textdata/dotenv/cli v0.1.4
 	github.com/ubgo/textdata/dotenv/cli/providers/github v0.1.4
 	github.com/ubgo/textdata/dotenv/cli/providers/vercel v0.1.4

@@ -1,7 +1,7 @@
 github.com/ubgo/textdata v0.1.6 h1:0DRmlEF7zquyWh0tyC9lNFMgS3phNyMg0/wJycsQZ+w=
 github.com/ubgo/textdata v0.1.6/go.mod h1:vFmf4M3HCsUGsSOiunwuqes1T5tFj30aPbeaXg8dIAU=
-github.com/ubgo/textdata/dotenv v0.1.12 h1:7ewC5JsUK8yZk/3nUYw3Fb5xTZaf2K10DzCVMj+n2Rc=
-github.com/ubgo/textdata/dotenv v0.1.12/go.mod h1:9hrzXYidMPIGGBIV4dlC1Hl3yq/vCAhOXT5TqVnVz30=
+github.com/ubgo/textdata/dotenv v0.1.13 h1:WhfYvAmPcai9oiF3WcsZOqBU9NvZpy2K4rdG9sxAxWs=
+github.com/ubgo/textdata/dotenv v0.1.13/go.mod h1:9hrzXYidMPIGGBIV4dlC1Hl3yq/vCAhOXT5TqVnVz30=
 github.com/ubgo/textdata/jsonc v0.1.10 h1:Khkegxx8lwQ8kPT4mJLk9Dso9jnQo3UXmFwDgUwS654=
 github.com/ubgo/textdata/jsonc v0.1.10/go.mod h1:wjZ+8t7BAV8ckfUGRT2hygWgws35mvPJE+7kH50GHII=
 github.com/ubgo/textdata/plugins/aws v0.1.4 h1:ThFYF/URqctty88PfOJd1FYI/m3SyqL55TUN/PMjwlQ=
