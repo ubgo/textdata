@@ -14,8 +14,8 @@ github.com/ubgo/textdata/clikit v0.1.5 h1:Yv9XaU/1xIY11kfGp6I7/+KC2hZ/h0UKy/m2Bh
 github.com/ubgo/textdata/clikit v0.1.5/go.mod h1:Th7iOfsIlLNQudpStSdVXpI/szj0589V9XGDCCfFA40=
 github.com/ubgo/textdata/cmd/textdatactl v0.1.5 h1:rT4E41e+hO6+gtnrQEEmsY0hPrFkrBPjihb5Zp1y1bk=
 github.com/ubgo/textdata/cmd/textdatactl v0.1.5/go.mod h1:Qi6jiYzl+kdJIVlSgXg7kjcMDJIl3DbL5lRQilcYHC0=
-github.com/ubgo/textdata/dotenv v0.1.9 h1:awfDfcJJQ45NtYrv+5EG1T7/tVy30yTZfVedw/t4H7c=
-github.com/ubgo/textdata/dotenv v0.1.9/go.mod h1:9hrzXYidMPIGGBIV4dlC1Hl3yq/vCAhOXT5TqVnVz30=
+github.com/ubgo/textdata/dotenv v0.1.10 h1:cNTBJURXl0wjiRzKbs2jeCddf1vyCaVA1rBihghIayo=
+github.com/ubgo/textdata/dotenv v0.1.10/go.mod h1:9hrzXYidMPIGGBIV4dlC1Hl3yq/vCAhOXT5TqVnVz30=
 github.com/ubgo/textdata/dotenv/cli v0.1.4 h1:3/T9DBWQ0fR8zuQWfiTO42/a9Es2Y+g5H1j0djMX/mQ=
 github.com/ubgo/textdata/dotenv/cli v0.1.4/go.mod h1:uWxqLn2qr7Re/JpPZyY6RG8YGVMzwKfXZUdMdr1zt24=
 github.com/ubgo/textdata/dotenv/cli/providers/github v0.1.4 h1:FtvTL7H18qfvA/CyWZyVkBBwJ19+DgN3e2KOF405/rQ=
