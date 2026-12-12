@@ -11,7 +11,7 @@ require (
 	github.com/ubgo/textdata/dotenv/cli v0.1.4
 	github.com/ubgo/textdata/dotenv/cli/providers/github v0.1.4
 	github.com/ubgo/textdata/dotenv/cli/providers/vercel v0.1.4
-	github.com/ubgo/textdata/jsonc v0.1.7
+	github.com/ubgo/textdata/jsonc v0.1.10
 	github.com/ubgo/textdata/jsonc/cli v0.1.5
 	github.com/ubgo/textdata/plugins/aws v0.1.4
 	github.com/ubgo/textdata/plugins/extends v0.1.4
