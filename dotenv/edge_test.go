@@ -443,11 +443,12 @@ func TestParseReader(t *testing.T) {
 	})
 
 	t.Run("options are honoured", func(t *testing.T) {
-		f, err := ParseReader(strings.NewReader(`K="a\nb"`+"\n"), WithEscapes(EscapeCompose))
+		// \v is decoded only by EscapeCompose, so it tells the modes apart.
+		f, err := ParseReader(strings.NewReader(`K="a\vb"`+"\n"), WithEscapes(EscapeCompose))
 		if err != nil {
 			t.Fatalf("ParseReader: %v", err)
 		}
-		if v, _ := f.Get("K"); v != `a\nb` {
+		if v, _ := f.Get("K"); v != "a\vb" {
 			t.Errorf("Get(K) = %q, want the compose dialect", v)
 		}
 	})

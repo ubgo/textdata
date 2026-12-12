@@ -40,7 +40,7 @@ A value can be written four ways. Pick by what the value contains and whether `$
 |---|---|---|---|---|
 | Bare | `K=hello $NAME` | no | yes | leading and trailing spaces trimmed |
 | Double quotes | `K="hello $NAME"` | yes (see [Step 8](#step-8--choose-an-escape-mode)) | yes | kept exactly |
-| Single quotes | `K='hello $NAME'` | no | no | kept exactly |
+| Single quotes | `K='hello $NAME'` | no (under `EscapeCompose` only `\'`, see [Step 8](#step-8--choose-an-escape-mode)) | no | kept exactly |
 | Backticks | ``K=`hello $NAME` `` | no | no | kept exactly |
 
 `export ` in front of a key is accepted and ignored, and so are spaces or tabs around the `=`. An empty value (`K=` or `K=""`) is a real pair whose value is `""`.
@@ -204,21 +204,26 @@ func encrypted(w io.Writer) error {
 
 ## Step 8 — Choose an escape mode
 
-[Backslash escapes](ds:block?id=decodeescape-w7neknhj) are decoded **only inside double quotes**. Single-quoted, backtick and bare values keep every backslash as written. Which sequences are decoded depends on the [escape mode](ds:block?id=escapemodes-pqfu7w85) you pass with `WithEscapes`:
+[Backslash escapes](ds:block?id=decodeescape-w7neknhj) are decoded **only inside quotes**; bare values keep every backslash as written. Which sequences are decoded depends on the [escape mode](ds:block?id=escapemodes-pqfu7w85) you pass with `WithEscapes`:
 
 | In the file | `EscapeExtended` (default) | `EscapeCompose` |
 |---|---|---|
-| `\"` | `"` | `"` |
-| `\\` | `\` | `\` |
-| `\n` | newline | `\n` kept as two characters |
-| `\r` | carriage return | `\r` kept |
-| `\t` | tab | `\t` kept |
-| anything else (`\d`, `\U`, `\$`) | kept, backslash included | kept, backslash included |
+| `"\""` | `"` | `"` |
+| `"\\"` | `\` | `\` |
+| `"\n"` `"\r"` `"\t"` | newline, carriage return, tab | newline, carriage return, tab |
+| `"\a"` `"\b"` `"\f"` `"\v"` | kept, backslash included | the control character |
+| `"\0101"` (octal `\0NNN`) | kept, backslash included | `A` |
+| `"\$NAME"` | `\$NAME`, and `$NAME` still expands | `$$NAME`, which expands to the literal text `$NAME` |
+| anything else in double quotes (`\d`, `\U`, `\x41`) | kept, backslash included | kept, backslash included |
+| `'it\'s'` | `it\`: the first `'` closes the value | `it's`: `\'` does not close it |
+| any other backslash in single quotes or backticks | kept | kept |
 
-Use `EscapeExtended` for files written for Node dotenv, godotenv and most application tooling. Use `EscapeCompose` for files Docker Compose reads, and for values with Windows paths or regexes. The mode is part of parsing, so pass the same option to every `Open`/`Parse` of a file. `EscapeMode` implements `fmt.Stringer`: `extended` and `compose`.
+`EscapeCompose` reads quoted values exactly as Docker Compose does: it follows compose-go's dotenv parser, including its octal quirks, and every rule is pinned against compose-go in `dotenv/compose_escapes_test.go`. Use it for files Docker Compose also reads. Use `EscapeExtended` for files written for Node dotenv, godotenv and most application tooling. Put Windows paths and regexes in single quotes, where a backslash means itself in both modes. The mode is part of parsing, so pass the same option to every `Open`/`Parse` of a file. `EscapeMode` implements `fmt.Stringer`: `extended` and `compose`.
+
+Outside quote decoding, three differences from Compose remain in both modes: a tab before `#` starts an inline comment here (Compose needs a space), a CR inside a multi-line quoted value of a CRLF file is dropped here (Compose keeps it), and backticks quote a value here, while Compose reads them as text.
 
 <!-- ds:block id=escapemodes-b4kt7p2m -->
-**escapeModes** · [`examples/dotenv/syntax/main.go:184-194`](../../../examples/dotenv/syntax/main.go#L184-L194)
+**escapeModes** · [`examples/dotenv/syntax/main.go:189-199`](../../../examples/dotenv/syntax/main.go#L189-L199)
 
 ```go
 func escapeModes(w io.Writer) error {
@@ -235,11 +240,11 @@ func escapeModes(w io.Writer) error {
 ```
 <!-- /ds:block hash=850711 -->
 
-The case that bites in practice is `WINPATH="C:\new\temp"`: in the default mode `\n` and `\t` become a newline and a tab.
+The case that bites in practice is `WINPATH="C:\new\temp"` in double quotes: in both modes `\n` and `\t` become a newline and a tab. Single-quote it.
 
 ## Quick reference
 
-Each row is pinned by the example above or by `dotenv/conformance_test.go` and `dotenv/edge_test.go`. `GetExpanded` assumes `NAME=world` is also in the file.
+Each row is pinned by the example above or by `dotenv/conformance_test.go`, `dotenv/compose_escapes_test.go` and `dotenv/edge_test.go`. `GetExpanded` assumes `NAME=world` is also in the file.
 
 | Line in the file | `Get` | `GetExpanded` |
 |---|---|---|
@@ -256,7 +261,9 @@ Each row is pinned by the example above or by `dotenv/conformance_test.go` and `
 | `K=a #b` | `a` | `a` |
 | `K="a # b" # c` | `a # b` | `a # b` |
 | `K="a\nb"` (default mode) | `a`, newline, `b` | same |
-| `K="a\nb"` (`EscapeCompose`) | `a\nb` | `a\nb` |
+| `K="a\nb"` (`EscapeCompose`) | `a`, newline, `b` | same |
+| `K="\$NAME"` (default mode) | `\$NAME` | `\world` |
+| `K="\$NAME"` (`EscapeCompose`) | `$$NAME` | `$NAME` |
 | `K='a\nb'` | `a\nb` | `a\nb` |
 | `K=a\nb` (bare) | `a\nb` | `a\nb` |
 | `K=encrypted:BFt4x9` | `encrypted:BFt4x9` | `encrypted:BFt4x9` |
@@ -310,14 +317,18 @@ SINGLE: Get="encrypted:ab$cd" GetExpanded="encrypted:ab$cd"
 == escape modes
 mode: extended
   NEWLINE="a\nb"
-  WINPATH="C:\new\temp"
+  VTAB="a\\vb"
+  DOLLAR="cost \\$5"
   QUOTE="say \"hi\""
-  SINGLE="a\\nb"
-mode: compose
-  NEWLINE="a\\nb"
   WINPATH="C:\\new\\temp"
+  SINGLE="it\\"
+mode: compose
+  NEWLINE="a\nb"
+  VTAB="a\vb"
+  DOLLAR="cost $$5"
   QUOTE="say \"hi\""
-  SINGLE="a\\nb"
+  WINPATH="C:\\new\\temp"
+  SINGLE="it's"
 ```
 
 Change a source string in [`main.go`](../../../examples/dotenv/syntax/main.go) and run it again to see how the parser reads your own input. The module's tested examples for each rule are in [`dotenv/example_syntax_test.go`](../../../dotenv/example_syntax_test.go).
@@ -328,8 +339,8 @@ Change a source string in [`main.go`](../../../examples/dotenv/syntax/main.go) a
 - **Text after a closing quote is silently ignored.** `K="kept" dropped` gives `kept`. The extra text stays on disk but is not part of the value.
 - **Bare values lose their trailing whitespace.** Quote a value whose spaces matter.
 - **`#` without a space before it is part of a bare value.** `K=value#note` is the value `value#note`. Put a space before the `#` to make it a comment.
-- **`\n` means different things in the two escape modes.** A file written for Docker Compose and read with the default `EscapeExtended` turns `C:\new` into a newline. Choose the mode by who wrote the file.
-- **A backslash never escapes `$`.** `"\$NAME"` keeps the backslash and still expands `$NAME`. Write `$$NAME` for a literal `$NAME`, or single-quote the value. See [expansion.md › Step 3](expansion.md#step-3--write-a-literal-dollar).
+- **A backslash in double quotes is an escape in both modes.** `"C:\new"` holds a newline whether the file is read with `EscapeExtended` or `EscapeCompose`. Single-quote paths and regexes.
+- **`\$` escapes a dollar only under `EscapeCompose`.** In the default mode `"\$NAME"` keeps the backslash and still expands `$NAME`; under `EscapeCompose` it is the literal `$NAME`, as in Docker Compose. `$$NAME` or single quotes give a literal `$NAME` in both modes. See [expansion.md › Step 3](expansion.md#step-3--write-a-literal-dollar).
 - **A bare URL line becomes a pair named `http`.** Compose reads it the same way. Comment such lines out.
 - **Bad keys do not raise errors.** `HAS KEY=v` is silently a `KindOther` line. To reject malformed files, walk `Entries()` and fail on `KindOther` (see [entries.md](entries.md#step-3--walk-every-entry)).
 - **Unquoted ciphertext or passwords containing `$` get expanded.** Single-quote them.

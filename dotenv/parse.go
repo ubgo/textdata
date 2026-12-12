@@ -2,6 +2,7 @@ package dotenv
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -268,6 +269,9 @@ func parseValue(rhs string, rest []string, e *Entry, opts options) int {
 		return parseDoubleQuoted(s[1:], rest, e, opts)
 	case strings.HasPrefix(s, `'`):
 		e.quote = quoteSingle
+		if opts.escapes == EscapeCompose {
+			return parseComposeSingleQuoted(s[1:], rest, e)
+		}
 		return parseLiteralQuoted(s[1:], rest, e, '\'')
 	case strings.HasPrefix(s, "`"):
 		e.quote = quoteBacktick
@@ -350,10 +354,17 @@ func parseBare(s string, e *Entry) int {
 //
 // Returns the decoded value, whatever followed the closing quote, and whether
 // the quote closed within s. Which backslash sequences are decoded depends on
-// mode; see EscapeMode. An unrecognised sequence is always kept literally,
-// backslash included, so a Windows path or a regex survives without the author
-// doubling every separator.
+// mode; see EscapeMode. Under EscapeExtended an unrecognised sequence is kept
+// literally, backslash included; EscapeCompose follows compose-go exactly (see
+// scanComposeDoubleQuoted).
+//
+// Both modes agree on where the value ends: a backslash always pairs with the
+// character after it, so `\\"` closes the value and `\"` does not.
 func scanDoubleQuoted(s string, mode EscapeMode) (value, remainder string, closed bool) {
+	if mode == EscapeCompose {
+		return scanComposeDoubleQuoted(s)
+	}
+
 	var b strings.Builder
 
 	for i := 0; i < len(s); i++ {
@@ -373,6 +384,106 @@ func scanDoubleQuoted(s string, mode EscapeMode) (value, remainder string, close
 	return b.String(), "", false
 }
 
+// scanComposeQuoted is compose-go's quoted-value scanner (dotenv/parser.go,
+// extractVarValue) applied to one physical line: s is the content after the
+// opening quote. A backslash pairs with the next byte. `\` followed by the
+// quote itself yields the quote and does not close the value; any other pair
+// is kept as both bytes, for the caller to decode or not. The first unpaired
+// quote closes the value.
+//
+// A backslash that ends the line pairs with the line break in compose-go,
+// which leaves both bytes in place and escapes nothing on the next line;
+// keeping it here and starting the next line unescaped is the same result.
+func scanComposeQuoted(s string, quote byte) (raw, remainder string, closed bool) {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c == '\\' && i+1 < len(s) {
+			if s[i+1] != quote {
+				b.WriteByte('\\')
+			}
+			b.WriteByte(s[i+1])
+			i++
+			continue
+		}
+		if c == quote {
+			return b.String(), s[i+1:], true
+		}
+		b.WriteByte(c)
+	}
+	return b.String(), "", false
+}
+
+// scanComposeDoubleQuoted reads a double-quoted value the way compose-go does:
+// the quoted scan above, then decodeComposeEscapes on the result.
+func scanComposeDoubleQuoted(s string) (value, remainder string, closed bool) {
+	raw, remainder, closed := scanComposeQuoted(s, '"')
+	return decodeComposeEscapes(raw), remainder, closed
+}
+
+// composeEscapeRe is compose-go's escapeSeqRegex, byte for byte: the sequences
+// it decodes inside double quotes. Anything else after a backslash (`\x41`,
+// `\u00e9`, `\q`) is not matched and stays as written.
+var composeEscapeRe = regexp.MustCompile(`(\\(?:[abcfnrtv$"\\]|0\d{0,3}))`)
+
+// decodeComposeEscapes is compose-go's expandEscapes (dotenv/parser.go), kept
+// identical so a double-quoted value reads here exactly as Docker Compose
+// reads it, quirks included:
+//
+//   - \a \b \f \n \r \t \v and \\ become the control character or a
+//     backslash, through strconv.UnquoteChar as compose-go does;
+//   - \$ becomes `$$`, the interpolation escape, so GetExpanded yields one
+//     literal `$` and never reads it as a reference — the same as writing $$;
+//   - \0 plus up to three digits is an octal escape with the 0 dropped:
+//     \0123 is "S". A sequence UnquoteChar refuses (\01, \0400, \08) keeps
+//     its text with the 0 dropped, and a bare \0 becomes a lone backslash;
+//   - \c matches the pattern but is no escape, so it stays `\c`.
+func decodeComposeEscapes(s string) string {
+	if !strings.ContainsRune(s, '\\') {
+		return s
+	}
+	return composeEscapeRe.ReplaceAllStringFunc(s, func(match string) string {
+		if match == `\$` {
+			return "$$"
+		}
+		if strings.HasPrefix(match, `\0`) {
+			match = strings.Replace(match, `\0`, `\`, 1)
+		}
+		v, _, _, err := strconv.UnquoteChar(match, '"')
+		if err != nil {
+			return match
+		}
+		return string(v)
+	})
+}
+
+// parseComposeSingleQuoted handles a single-quoted value under EscapeCompose.
+// compose-go does no decoding inside single quotes and never interpolates,
+// with one exception: `\'` is a quote that does not close the value. Every
+// other backslash is kept, so `'a\nb'` is the four bytes a, \, n, b.
+func parseComposeSingleQuoted(s string, rest []string, e *Entry) int {
+	value, remainder, closed := scanComposeQuoted(s, '\'')
+	if closed {
+		e.Value = value
+		e.inlineComment = remainder
+		return 0
+	}
+
+	parts := []string{value}
+	for n, raw := range rest {
+		v, rem, ok := scanComposeQuoted(trimEOL(raw), '\'')
+		parts = append(parts, v)
+		if ok {
+			e.Value = strings.Join(parts, "\n")
+			e.inlineComment = rem
+			return n + 1
+		}
+	}
+
+	e.Value = strings.Join(parts, "\n")
+	return len(rest)
+}
+
 // ds:def id=decodeescape-w7neknhj owner=@maintainers stability=stable
 
 // decodeEscape maps the character following a backslash to its replacement,
@@ -385,6 +496,8 @@ func decodeEscape(c byte, mode EscapeMode) (string, bool) {
 		return `\`, true
 	}
 	if mode != EscapeExtended {
+		// EscapeCompose never reaches here: scanDoubleQuoted hands it to
+		// scanComposeDoubleQuoted. Any other value decodes nothing more.
 		return "", false
 	}
 	switch c {

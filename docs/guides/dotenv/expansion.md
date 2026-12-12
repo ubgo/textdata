@@ -105,7 +105,7 @@ The character right after a `$` decides what it means. The value is read once, l
 | `(` | command (only when enabled, [Step 7](#step-7--run-commands-opt-in)) | `$(whoami)` | `$(whoami)` unchanged by default |
 | anything else, or end of value | literal `$` | `$5`, `100$` | unchanged |
 
-`$${NAME}` gives the literal text `${NAME}`: the `$$` becomes one `$`, and `{NAME}` after it is ordinary text. An unclosed `${NAME` is kept as written. A backslash does **not** escape a dollar: `"\$NAME"` keeps the backslash and still expands `$NAME`.
+`$${NAME}` gives the literal text `${NAME}`: the `$$` becomes one `$`, and `{NAME}` after it is ordinary text. An unclosed `${NAME` is kept as written. In the default escape mode a backslash does **not** escape a dollar: `"\$NAME"` keeps the backslash and still expands `$NAME`. Under [`EscapeCompose`](syntax.md#step-8--choose-an-escape-mode) it does, as in Docker Compose: inside double quotes `\$` is decoded to `$$`, so `"\$NAME"` expands to the literal `$NAME`.
 
 <!-- ds:block id=dollars-k6vb3n9s -->
 **dollars** · [`examples/dotenv/expansion/main.go:117-125`](../../../examples/dotenv/expansion/main.go#L117-L125)

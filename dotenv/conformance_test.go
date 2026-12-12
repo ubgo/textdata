@@ -50,8 +50,11 @@ func TestSyntaxConformance(t *testing.T) {
 		{rule: "escape tab", input: `K="a\tb"` + "\n", key: "K", want: "a\tb"},
 		{rule: "escape carriage return", input: `K="a\rb"` + "\n", key: "K", want: "a\rb"},
 		{rule: "unknown escape stays literal", input: `K="C:\Users\x"` + "\n", key: "K", want: `C:\Users\x`},
-		{rule: "compose mode leaves backslash-n literal", input: `K="a\nb"` + "\n",
-			key: "K", want: `a\nb`, opts: []Option{WithEscapes(EscapeCompose)}},
+		{rule: "compose mode decodes backslash-n like Docker Compose", input: `K="a\nb"` + "\n",
+			key: "K", want: "a\nb", opts: []Option{WithEscapes(EscapeCompose)}},
+		{rule: "compose mode keeps backslash-dollar literal", input: "A=x\nK=\"\\$A\"\n",
+			key: "K", want: "$A", expand: true, opts: []Option{WithEscapes(EscapeCompose)}},
+		{rule: "extended mode leaves backslash-v literal", input: `K="a\vb"` + "\n", key: "K", want: `a\vb`},
 		{rule: "no escapes inside single quotes", input: `K='a\nb'` + "\n", key: "K", want: `a\nb`},
 
 		// --- interpolation ---

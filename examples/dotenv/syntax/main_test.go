@@ -47,14 +47,18 @@ SINGLE: Get="encrypted:ab$cd" GetExpanded="encrypted:ab$cd"
 == escape modes
 mode: extended
   NEWLINE="a\nb"
-  WINPATH="C:\new\temp"
+  VTAB="a\\vb"
+  DOLLAR="cost \\$5"
   QUOTE="say \"hi\""
-  SINGLE="a\\nb"
-mode: compose
-  NEWLINE="a\\nb"
   WINPATH="C:\\new\\temp"
+  SINGLE="it\\"
+mode: compose
+  NEWLINE="a\nb"
+  VTAB="a\vb"
+  DOLLAR="cost $$5"
   QUOTE="say \"hi\""
-  SINGLE="a\\nb"
+  WINPATH="C:\\new\\temp"
+  SINGLE="it's"
 `
 
 func TestRun(t *testing.T) {

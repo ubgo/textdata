@@ -21,8 +21,9 @@
 //	export KEY=value          the export prefix is preserved
 //	KEY                       a name with no delimiter: a Compose "inherited"
 //	                          declaration — recognised but never resolved (§ scope)
-//	KEY="quoted value"        double quotes; \" and \\ are interpreted
-//	KEY='literal value'       single quotes; fully literal
+//	KEY="quoted value"        double quotes; backslash escapes decoded
+//	                          (§ escape policy), then interpolated
+//	KEY='literal value'       single quotes; never interpolated
 //	KEY="line one            a quoted value whose quote does not close keeps
 //	line two"                 going, and the whole block is one logical entry
 //	KEY=value # note          an inline comment, preserved on edit
@@ -31,11 +32,15 @@
 //
 // # Escape policy
 //
-// Inside double quotes only `\"` and `\\` are interpreted. There is NO `\n`
-// expansion — a newline in a value is a real newline in the file. Single-quoted
-// values are entirely literal. This mirrors Docker Compose's .env handling
-// rather than shell semantics, because a .env is far more often read by compose
-// than sourced by a shell.
+// Backslash escapes are decoded only inside quotes, and which ones depends on
+// the EscapeMode passed with WithEscapes. The default, EscapeExtended, decodes
+// \n, \r, \t, \" and \\ inside double quotes, as Node dotenv and godotenv do,
+// and keeps single-quoted values fully literal. EscapeCompose reads quoted
+// values exactly as Docker Compose does: the XSI echo escapes, octal \0NNN and
+// \$ (a literal dollar) inside double quotes, and `\'` as an escaped quote
+// inside single quotes. Unquoted values are never escape-decoded in either
+// mode, and a newline in a quoted value can also be a real newline in the
+// file.
 //
 // # Scope: a parser and editor, not a loader
 //

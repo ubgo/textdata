@@ -718,36 +718,46 @@ Every `.env` construct in common use, including the full [Docker Compose interpo
 
 ### Escape sequences
 
-Only inside **double** quotes. Single-quoted and backtick values are fully literal.
+Decoded only inside quotes; unquoted values keep every backslash. Which sequences are decoded depends on the escape mode. `EscapeCompose` follows compose-go's dotenv parser rule for rule, asserted row by row in `compose_escapes_test.go`.
 
-| Escape | `EscapeExtended` (default) | `EscapeCompose` |
+| In the file | `EscapeExtended` (default) | `EscapeCompose` |
 |---|---|---|
-| `\"` | ✅ `"` | ✅ `"` |
-| `\\` | ✅ `\` | ✅ `\` |
-| `\n` `\r` `\t` | ✅ decoded | ❌ kept literal |
-| anything else (`\d`, `C:\Users`) | kept literal | kept literal |
+| `"\""` and `"\\"` | `"` and `\` | `"` and `\` |
+| `"\n"` `"\r"` `"\t"` | newline, CR, tab | newline, CR, tab |
+| `"\a"` `"\b"` `"\f"` `"\v"` | kept as written | the control character |
+| `"\0101"`, octal `\0NNN` | kept as written | `A` |
+| `"\$X"` | `\$X`, then `$X` expands | a literal `$X`, never expanded (`Get` shows `$$X`, the interpolation escape) |
+| anything else in double quotes (`\d`, `\x41`, `C:\Users`) | kept as written | kept as written |
+| `'it\'s'` | `it\` and the rest of the line is stray text | `it's`: `\'` does not close a single-quoted value |
+| any other backslash in single quotes or backticks | kept as written | kept as written |
 
-The two modes are genuinely incompatible — under Compose, `\n` stays two characters; under Extended it becomes a newline — so it is a choice rather than a default to work around. Pass `dotenv.WithEscapes(dotenv.EscapeCompose)` to `Parse` or `Open`:
+The two modes disagree on real files, so it is a choice rather than a default to work around. Use `EscapeCompose` when Docker Compose also reads the file: pass `dotenv.WithEscapes(dotenv.EscapeCompose)` to `Parse` or `Open`:
 
 <!-- snippet: dotenv/example_syntax_test.go#syn_EscapeCompose -->
 ```go
-// ExampleEscapeCompose shows the trap EscapeCompose exists for: a Windows
-// path whose folder starts with n or t. Under the default EscapeExtended the
-// \n and \t become a newline and a tab; under EscapeCompose the path is kept.
+// ExampleEscapeCompose reads a file written for Docker Compose the way Compose
+// reads it: \t inside double quotes is a tab, \$ is a literal dollar that is
+// never expanded, and a single-quoted Windows path keeps its backslashes.
 func ExampleEscapeCompose() {
-	const src = `DIR="C:\new\tools"` + "\n"
+	const src = `COLUMNS="id\tlabel"` + "\n" +
+		`PRICE="costs \$5"` + "\n" +
+		`DIR='C:\new\tools'` + "\n"
 
-	extended, _ := dotenv.Parse(src).Get("DIR")
-	compose, _ := dotenv.Parse(src, dotenv.WithEscapes(dotenv.EscapeCompose)).Get("DIR")
-	fmt.Printf("extended: %q\n", extended)
-	fmt.Printf("compose:  %q\n", compose)
+	f := dotenv.Parse(src, dotenv.WithEscapes(dotenv.EscapeCompose))
+	for _, key := range f.Keys() {
+		v, _, _ := f.GetExpanded(key)
+		fmt.Printf("%s=%q\n", key, v)
+	}
 	// Output:
-	// extended: "C:\new\tools"
-	// compose:  "C:\\new\\tools"
+	// COLUMNS="id\tlabel"
+	// PRICE="costs $5"
+	// DIR="C:\\new\\tools"
 }
 ```
 
-Use `EscapeCompose` for files Docker Compose reads, and for values holding Windows paths or regexes where a backslash means itself.
+A Windows path or a regex belongs in single quotes, where a backslash means itself in both modes; in double quotes both modes turn `C:\new` into a newline. Backtick quoting is this package's own extension: Compose has no backtick quotes and reads such a value as plain text, backticks included. `Set` writes backticks only for a value holding `$` and a single quote (under `EscapeCompose` also `$` and a trailing backslash), where no quote Compose knows can keep the `$` literal.
+
+Outside quote decoding, three differences from compose-go remain in both modes: a tab before `#` starts an inline comment here (Compose needs a space), a CR inside a multi-line quoted value of a CRLF file is dropped here (Compose keeps it), and backticks quote a value here (Compose reads them as text). Expansion differs in one place: a reference to a key defined further down, which Compose leaves unset and this package resolves.
 
 ### Interpolation
 
@@ -763,6 +773,7 @@ Applied to unquoted and double-quoted values only. Covers the full [Docker Compo
 | `${VAR:?error}` | **error** when unset or empty | ✅ |
 | `${VAR?error}` | **error** when unset | ✅ |
 | `$$` | literal `$` — `$${VAR}` yields `${VAR}` | ✅ |
+| `\$` in double quotes | literal `$`, as in Compose — `"\${VAR}"` yields `${VAR}` | ✅ with `EscapeCompose`; `EscapeExtended` keeps the backslash |
 | Nesting | `${VAR:-${FOO:-default}}` | ✅ |
 | Chained / recursive | `C=${B}` where `B=${A}` | ✅ |
 | Cycles terminate: the re-entering reference sees only the lines above it, then the Lookuper, else `""` | `A=a${B}`, `B=b${A}` → `A` is `ab`, `B` is `ba` | ✅ — Compose gives `ba` too, and `a` for `A` because it never reads ahead |
@@ -1038,7 +1049,7 @@ Both failing inputs are checked in under `testdata/fuzz/`, so they run on every 
 
 **Will editing a file destroy my comments and formatting?** No — that is the whole point. Parse → render with no changes is byte-identical, and `Set` touches only the entry you name. Both invariants are pinned by fuzz tests, not just claimed.
 
-**Is it compatible with Docker Compose `.env` files?** Yes — the full Compose interpolation spec (`${VAR:-default}`, `${VAR:?err}`, nesting, `$$`), Compose's key charset, the `:` delimiter, and name-only inherited declarations. Every rule is asserted in `conformance_test.go`; use `WithEscapes(EscapeCompose)` for exact escape parity.
+**Is it compatible with Docker Compose `.env` files?** Yes — the full Compose interpolation spec (`${VAR:-default}`, `${VAR:?err}`, nesting, `$$`), Compose's key charset, the `:` delimiter, and name-only inherited declarations. Every rule is asserted in `conformance_test.go`; use `WithEscapes(EscapeCompose)` to decode quoted values exactly as Compose does (`\n`, `\$`, octal, `\'`). The few differences that remain are listed under [Escape sequences](#escape-sequences).
 
 **Does the library have dependencies?** No third-party ones: the standard library plus the textdata base module (`github.com/ubgo/textdata`), which is itself stdlib-only. The CLI is a separate Go module, so cobra never enters the library's dependency graph.
 

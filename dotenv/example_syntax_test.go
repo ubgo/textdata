@@ -278,14 +278,19 @@ const synEscapesSrc = `QUOTE="say \"hi\""` + "\n" +
 	`BACKSLASH="a\\b"` + "\n" +
 	`NEWLINE="a\nb"` + "\n" +
 	`TAB="a\tb"` + "\n" +
+	`VTAB="a\vb"` + "\n" +
+	`OCTAL="\0101"` + "\n" +
+	`DOLLAR="cost \$5"` + "\n" +
 	`WINPATH="C:\Users\dev"` + "\n" +
 	`REGEX="^\d+$"` + "\n" +
 	`SINGLE='a\nb'` + "\n"
 
 // ExampleWithEscapes compares the two escape dialects on the same input.
 // EscapeExtended (the default) decodes \n \r \t \" \\. EscapeCompose decodes
-// only \" and \\, like Docker Compose. Unknown sequences such as \U or \d are
-// kept as written in both. Single-quoted values never decode anything.
+// what Docker Compose decodes: those five plus \a \b \f \v, octal \0NNN, and
+// \$, which becomes $$ so it expands to a literal dollar. Sequences neither
+// knows, such as \U or \d, are kept as written. Single-quoted values never
+// decode anything.
 func ExampleWithEscapes() {
 	for _, mode := range []dotenv.EscapeMode{dotenv.EscapeExtended, dotenv.EscapeCompose} {
 		fmt.Println("mode:", mode)
@@ -301,14 +306,20 @@ func ExampleWithEscapes() {
 	//   BACKSLASH="a\\b"
 	//   NEWLINE="a\nb"
 	//   TAB="a\tb"
+	//   VTAB="a\\vb"
+	//   OCTAL="\\0101"
+	//   DOLLAR="cost \\$5"
 	//   WINPATH="C:\\Users\\dev"
 	//   REGEX="^\\d+$"
 	//   SINGLE="a\\nb"
 	// mode: compose
 	//   QUOTE="say \"hi\""
 	//   BACKSLASH="a\\b"
-	//   NEWLINE="a\\nb"
-	//   TAB="a\\tb"
+	//   NEWLINE="a\nb"
+	//   TAB="a\tb"
+	//   VTAB="a\vb"
+	//   OCTAL="A"
+	//   DOLLAR="cost $$5"
 	//   WINPATH="C:\\Users\\dev"
 	//   REGEX="^\\d+$"
 	//   SINGLE="a\\nb"
@@ -318,19 +329,23 @@ func ExampleWithEscapes() {
 
 // snippet:start syn_EscapeCompose
 
-// ExampleEscapeCompose shows the trap EscapeCompose exists for: a Windows
-// path whose folder starts with n or t. Under the default EscapeExtended the
-// \n and \t become a newline and a tab; under EscapeCompose the path is kept.
+// ExampleEscapeCompose reads a file written for Docker Compose the way Compose
+// reads it: \t inside double quotes is a tab, \$ is a literal dollar that is
+// never expanded, and a single-quoted Windows path keeps its backslashes.
 func ExampleEscapeCompose() {
-	const src = `DIR="C:\new\tools"` + "\n"
+	const src = `COLUMNS="id\tlabel"` + "\n" +
+		`PRICE="costs \$5"` + "\n" +
+		`DIR='C:\new\tools'` + "\n"
 
-	extended, _ := dotenv.Parse(src).Get("DIR")
-	compose, _ := dotenv.Parse(src, dotenv.WithEscapes(dotenv.EscapeCompose)).Get("DIR")
-	fmt.Printf("extended: %q\n", extended)
-	fmt.Printf("compose:  %q\n", compose)
+	f := dotenv.Parse(src, dotenv.WithEscapes(dotenv.EscapeCompose))
+	for _, key := range f.Keys() {
+		v, _, _ := f.GetExpanded(key)
+		fmt.Printf("%s=%q\n", key, v)
+	}
 	// Output:
-	// extended: "C:\new\tools"
-	// compose:  "C:\\new\\tools"
+	// COLUMNS="id\tlabel"
+	// PRICE="costs $5"
+	// DIR="C:\\new\\tools"
 }
 
 // snippet:end syn_EscapeCompose

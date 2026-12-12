@@ -9,8 +9,11 @@ import "strings"
 // whether to interpolate from the entry's quote style, so an entry whose bytes
 // say one style while the entry remembers another reads differently in memory
 // and after a reload. See renderStyle for how the style is chosen.
-func renderPair(prefix, value, inlineComment, eol string) ([]string, quoteStyle) {
-	q := renderStyle(value, inlineComment)
+//
+// mode is the file's escape mode, because the two modes read a single-quoted
+// value differently; see renderStyle.
+func renderPair(prefix, value, inlineComment, eol string, mode EscapeMode) ([]string, quoteStyle) {
+	q := renderStyle(value, inlineComment, mode)
 	open, close := q.delimiters()
 
 	parts := strings.Split(value, "\n")
@@ -39,17 +42,22 @@ func renderPair(prefix, value, inlineComment, eol string) ([]string, quoteStyle)
 //     double-quoted, "a$b" would be read back as "a" plus a reference to b,
 //     so a password could never be stored with Set. Only a value holding both
 //     a single quote and a backtick has no literal delimiter left; it is
-//     double-quoted and its '$' stays a reference.
+//     double-quoted and its '$' stays a reference. Under EscapeCompose a
+//     value ending in a backslash is not single-quoted either, because
+//     Compose reads the closing `\'` as an escaped quote; it takes the next
+//     delimiter in that list.
 //   - A value with a newline becomes a double-quoted block.
 //   - A value with a quoting trigger is double-quoted.
 //   - A value followed by an inline comment that does not start with
 //     whitespace (`K="v"# note`), or an empty value followed by any comment,
 //     is double-quoted, because bare it would absorb the comment.
 //   - Anything else is bare.
-func renderStyle(value, inlineComment string) quoteStyle {
+func renderStyle(value, inlineComment string, mode EscapeMode) quoteStyle {
 	if strings.ContainsRune(value, '$') {
+		singleOK := !strings.ContainsRune(value, '\'') &&
+			!(mode == EscapeCompose && strings.HasSuffix(value, `\`))
 		switch {
-		case !strings.ContainsRune(value, '\''):
+		case singleOK:
 			return quoteSingle
 		case !strings.ContainsRune(value, '`'):
 			return quoteBacktick

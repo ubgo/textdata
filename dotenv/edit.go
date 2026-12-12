@@ -280,7 +280,7 @@ func (f *File) Set(key, value string) (created bool) {
 			return false // no-op: byte-identical output guaranteed
 		}
 		e.Value = value
-		e.Raw, e.quote = renderPair(e.prefix+valueGap(e, value), value, e.inlineComment, f.eol())
+		e.Raw, e.quote = renderPair(e.prefix+valueGap(e, value), value, e.inlineComment, f.eol(), f.opts.escapes)
 		return false
 	}
 
@@ -418,7 +418,7 @@ func (f *File) attach(e *Entry) *Entry {
 	out.attached = true
 	switch e.Kind {
 	case KindPair:
-		out.Raw, out.quote = renderPair(e.prefix, e.Value, e.inlineComment, f.eol())
+		out.Raw, out.quote = renderPair(e.prefix, e.Value, e.inlineComment, f.eol(), f.opts.escapes)
 	default:
 		out.Raw = make([]string, len(e.Raw))
 		for i, l := range e.Raw {

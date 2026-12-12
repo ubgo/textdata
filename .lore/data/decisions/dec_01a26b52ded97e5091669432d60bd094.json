@@ -1,0 +1,30 @@
+{
+  "_hlc": "2026-12-12T17:35:22.843Z/0000/act_37d8d9abb963780c89ba8b10c771b437",
+  "_o": {
+    "cmd": "decision add",
+    "git": {
+      "branch": "fix/dotenv-compose-escapes",
+      "commit": "0d9468db3d5b0ace177964387dbc6f9b7925e317",
+      "state": "branch"
+    },
+    "project": "prj_01a1bb14e8b671d8b096f2815781e6ef",
+    "store": "repo"
+  },
+  "_table": "decisions",
+  "_v": 2,
+  "_w": {
+    "v": "0.1.91"
+  },
+  "body": "Context: EscapeCompose was documented as reading a .env the way Docker Compose does, but decoded only \\\" and \\\\ in double quotes, while compose-go decodes the XSI echo escapes, octal \\0NNN and \\$ (dotenv/parser.go expandEscapes). Chosen (dotenv/v0.1.9): EscapeCompose copies compose-go's two steps byte for byte (quoted scan, then the same escapeSeqRegex and strconv.UnquoteChar), including its octal quirks; \\$ decodes to $$ so Get stays the pre-interpolation text and GetExpanded gives a literal $; \\' keeps a single-quoted value open; Set avoids single quotes for a value with $ and a trailing backslash under EscapeCompose. Verified with a scratch differential run against compose-go v2.18.0 (200k random quoted values, 0 mismatches); compose_escapes_test.go pins each rule with its compose-go line. Alternatives rejected: decoding \\$ to a bare $ (it would then expand as a reference); fixing the remaining grammar differences (tab before #, CR in multi-line quoted values, backtick quotes) in the same change, since they are mode-agnostic and backticks are what Set writes for values with both $ and a single quote. Those three are documented as known differences. EscapeExtended (the default) is unchanged.",
+  "created_at": "2026-12-12T17:35:22.843000000Z",
+  "created_by": "act_37d8d9abb963780c89ba8b10c771b437",
+  "created_by_actor_id": "act_37d8d9abb963780c89ba8b10c771b437",
+  "id": "dec_01a26b52ded97e5091669432d60bd094",
+  "project_id": "prj_01a1bb14e8b671d8b096f2815781e6ef",
+  "source_kind": "manual",
+  "status": "accepted",
+  "title": "dotenv EscapeCompose follows compose-go exactly, quirks included",
+  "trust_score": 0.5,
+  "updated_at": "2026-12-12T17:35:22.843000000Z",
+  "updated_by": "act_37d8d9abb963780c89ba8b10c771b437"
+}

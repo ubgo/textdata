@@ -172,13 +172,18 @@ func encrypted(w io.Writer) error {
 
 // synEscapes is decoded twice, once per escape mode.
 const synEscapes = `NEWLINE="a\nb"
-WINPATH="C:\new\temp"
+VTAB="a\vb"
+DOLLAR="cost \$5"
 QUOTE="say \"hi\""
-SINGLE='a\nb'
+WINPATH='C:\new\temp'
+SINGLE='it\'s'
 `
 
-// escapeModes shows that backslash escapes are decoded only inside double
-// quotes, and that the two modes disagree about \n, \r and \t.
+// escapeModes shows where the two modes disagree. Both decode \n, \r, \t,
+// \" and \\ in double quotes. EscapeCompose, which reads a file exactly as
+// Docker Compose does, also decodes \v (and \a \b \f, octal \0NNN), turns
+// \$ into $$ so it expands to a literal dollar, and reads \' inside single
+// quotes as a quote. A single-quoted Windows path is literal in both.
 //
 //ds:def id=escapemodes-b4kt7p2m
 func escapeModes(w io.Writer) error {

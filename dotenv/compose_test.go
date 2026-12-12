@@ -825,11 +825,12 @@ func TestClone(t *testing.T) {
 	})
 
 	t.Run("options carry across", func(t *testing.T) {
-		f := Parse(`K="a\nb"`+"\n", WithEscapes(EscapeCompose))
+		// \v is decoded only by EscapeCompose, so it tells the modes apart.
+		f := Parse(`K="a\vb"`+"\n", WithEscapes(EscapeCompose))
 		c := f.Clone()
 
 		// A clone that lost the dialect would decode differently on re-expansion.
-		if v, _ := c.Get("K"); v != `a\nb` {
+		if v, _ := c.Get("K"); v != "a\vb" {
 			t.Errorf("clone Get(K) = %q, want the compose dialect preserved", v)
 		}
 	})

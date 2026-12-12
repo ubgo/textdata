@@ -10,28 +10,36 @@ import (
 	"github.com/ubgo/textdata/shell"
 )
 
-// EscapeMode selects how backslash sequences inside double-quoted values are
-// decoded.
+// EscapeMode selects how quoted values are decoded: which backslash sequences
+// inside double quotes become other characters, and whether `\'` keeps a
+// single-quoted value open.
 //
-// The two modes are genuinely incompatible, which is why this is a choice rather
-// than a default someone has to work around: under Compose, `\n` in a value
-// stays two characters; under Extended it becomes a newline. Whichever a parser
-// picks, some .env in the wild is misread — so the caller picks, based on who
-// wrote the file.
+// The two modes disagree on real files, which is why this is a choice rather
+// than a default someone has to work around: `"cost \$5"` is `cost \$5` under
+// Extended and a literal `cost $5` under Compose; `'it\'s'` is `it\` plus
+// stray text under Extended and `it's` under Compose. Whichever a parser picks,
+// some .env in the wild is misread — so the caller picks, based on who reads
+// the file.
 type EscapeMode int
 
 // ds:def id=escapemodes-pqfu7w85 owner=@maintainers stability=stable
 
 const (
-	// EscapeExtended interprets \n, \r, \t, \" and \\ — what most .env
-	// tooling outside Docker does, and what most application developers
-	// expect. This is the default.
+	// EscapeExtended interprets \n, \r, \t, \" and \\ inside double quotes —
+	// what most .env tooling outside Docker does, and what most application
+	// developers expect. Every other backslash sequence is kept as written.
+	// Single-quoted values are fully literal. This is the default.
 	EscapeExtended EscapeMode = iota
 
-	// EscapeCompose interprets only \" and \\. Every other backslash sequence
-	// is kept literally, which is how Docker Compose reads a .env. Use it for
-	// files compose consumes, and for values holding Windows paths or regexes
-	// where a backslash means itself.
+	// EscapeCompose reads quoted values exactly as Docker Compose does
+	// (compose-go's dotenv parser). Inside double quotes it decodes \a \b \f
+	// \n \r \t \v \" \\ and octal \0NNN; \$ becomes `$$`, so GetExpanded
+	// yields a literal `$` that is never read as a reference; any other
+	// sequence (\x41, \u00e9, \q) is kept as written. Inside single quotes
+	// nothing is decoded except `\'`, which is a quote that does not close the
+	// value. Use it for files Docker Compose also reads. Write a Windows path
+	// or a regex in single quotes, where a backslash means itself in both
+	// modes.
 	EscapeCompose
 )
 

@@ -4,6 +4,17 @@ All notable changes to `github.com/ubgo/textdata/dotenv` are listed here. The fo
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-12
+
+### Fixed
+
+- `EscapeCompose` now reads quoted values exactly as Docker Compose does, as its docs promised; before, it decoded only `\"` and `\\`, which is not how Compose reads a `.env`. It follows compose-go's dotenv parser (checked against v2.18.0): inside double quotes `\n`, `\r`, `\t`, `\a`, `\b`, `\f`, `\v` and octal `\0NNN` are decoded, and `\$` becomes `$$`, so `GetExpanded` yields a literal `$` that is never read as a reference; any other sequence is kept as written. Inside single quotes `\'` is a quote that does not close the value. Behaviour change for `EscapeCompose` callers: a double-quoted `C:\new` now holds a newline, as it does in Compose; write Windows paths and regexes in single quotes. `EscapeExtended`, the default, is unchanged.
+- Under `EscapeCompose`, `Set` no longer single-quotes a value that holds `$` and ends in a backslash, which Compose would read as an unterminated `\'`; it uses the next literal delimiter.
+
+### Documentation
+
+- The escape tables in the README and the syntax guide, the package doc and the `EscapeMode` docs describe both modes as they behave, and list the three differences from Compose that remain outside quote decoding (a tab before `#`, a CR inside a multi-line quoted value, backtick quotes). `compose_escapes_test.go` pins every rule against the compose-go line or test it comes from.
+
 ## [0.1.6] - 2026-11-18
 
 ### Added
