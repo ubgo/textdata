@@ -1,4 +1,4 @@
-# docsync ledger format=2 extract=1 repo=textdata commit=2271212 scanned_at=2026-11-14T11:52:48Z
+# docsync ledger format=2 extract=6 repo=textdata commit=049f3f1 scanned_at=2026-12-12T09:36:06Z
 id	repo	kind	file	symbol	lines	hash	owner	stability	env	args
 appendraw-x7zj7axp	textdata	func	examples/jsonc/arrays-comments/main.go	appendRaw	80-82	e577261816442ef2676e963f049fbe4f2bcd1690ae5ff832e5223e7264c662d6		stable		id=appendraw-x7zj7axp
 appendvsset-h7nr4x2c	textdata	func	examples/dotenv/editing/main.go	appendVsSet	168-175	1c7702644a20b8b11b51341910e614ebd6ae10d716ad588376504b1748740623		stable		id=appendvsset-h7nr4x2c
@@ -39,6 +39,7 @@ custom-store-decl-bkfm37jz	textdata	type	examples/plugins/custom-resolver/main.g
 customplaceholder-5ddbcpnr	textdata	func	examples/providers/selection/main.go	customPlaceholder	170-176	5413dd1fafc1e37aefd0ccd3204ba3ec6450c6445d6a275a5f7a419447ab78f5		stable		id=customplaceholder-5ddbcpnr
 cycles-fh85r3fe	textdata	func	examples/base/expand-engine/main.go	cycles	144-161	9fd537e392cf26782d66f7010947c1149a350ceb26709bcfd9d80875e3da32c1		stable		id=cycles-fh85r3fe
 decodeescape-w7neknhj	textdata	func	dotenv/parse.go	decodeEscape	380-399	c466cafb722ce8592d4b416dfcb982752870119ae427d318d0585d21332a8910	@maintainers	stable		id=decodeescape-w7neknhj owner=@maintainers stability=stable
+decodestrict-q4mzt8wk	textdata	func	examples/jsonc/read-config/main.go	decodeStrict	264-276	597562fd5a10768a7930231dd3471de157ce1013b721bb630387dec7c006dd29		stable		id=decodestrict-q4mzt8wk
 decodestruct-xzsp4vpj	textdata	func	examples/jsonc/read-config/main.go	decodeStruct	244-251	6b0d49e4918213efb6d0b485bcf4e2b0e82cc3253f66a0c1a61daf5104e0dace		stable		id=decodestruct-xzsp4vpj
 defaultfilemode-jwzcsmwz	textdata	const	dotenv/dotenv.go	defaultFileMode	106	9efb1358cd56f8a63d66e330f02957af87f8ff09b0b68c810b7729474046cb7b	@maintainers	stable		id=defaultfilemode-jwzcsmwz owner=@maintainers stability=stable
 defaultshell-rz6bhgx2	textdata	func	shell/shell.go	DefaultShell	240-245	3d5d2f00ec37aeaf03cb073958f33c1c398fe10567eee30a83bc19fb341a9fad	@maintainers	stable		id=defaultshell-rz6bhgx2 owner=@maintainers stability=stable
@@ -213,9 +214,9 @@ pairre-v3u356bt	textdata	const	dotenv/parse.go	pairRe	51	113e9a2033621a007936481
 parse-nejpc267	textdata	func	examples/base/property-harness/main.go	Parse	39	939411986a6df693727c325b09d5f22b4a76b6c8b30e1b443acfebd665e5bda1		stable		id=parse-nejpc267
 parseconfig-673uqvd2	textdata	func	examples/jsonc/read-config/main.go	parseConfig	86-93	63729dbfb62f0d1e241fcab9fa85cc55371c9480392a056d55a019a234eb18f7		stable		id=parseconfig-673uqvd2
 parsecontent-p3m6q2zk	textdata	func	examples/dotenv/reading/main.go	parseContent	140-153	ca50ddf3ec6b430894f28436b856b3ea10e6fdad3a5b23cb0f534c57e30adc77		stable		id=parsecontent-p3m6q2zk
-parsefromreader-2uj8g78s	textdata	func	examples/jsonc/read-config/main.go	parseFromReader	272-279	6a1d8447e2410c88274ce4ac9c765fedc390135f0e0a561878b2f690d01738a8		stable		id=parsefromreader-2uj8g78s
+parsefromreader-2uj8g78s	textdata	func	examples/jsonc/read-config/main.go	parseFromReader	297-304	6a1d8447e2410c88274ce4ac9c765fedc390135f0e0a561878b2f690d01738a8		stable		id=parsefromreader-2uj8g78s
 parsepaths-dseftc6n	textdata	func	examples/base/paths/main.go	parsePaths	43-64	1228afc224dfd265050f4d5807b122f7cc5f24f17ec52bab82762fa5586d6128		stable		id=parsepaths-dseftc6n
-parsestrict-p6sb4csj	textdata	func	examples/jsonc/read-config/main.go	parseStrict	257-266	008126d2928317304006da3302c97805cbae4f526eeff540eec46130bb1262ab		stable		id=parsestrict-p6sb4csj
+parsestrict-p6sb4csj	textdata	func	examples/jsonc/read-config/main.go	parseStrict	282-291	008126d2928317304006da3302c97805cbae4f526eeff540eec46130bb1262ab		stable		id=parsestrict-p6sb4csj
 partialfailure-fttx3dk7	textdata	func	examples/providers/fake-provider/main.go	partialFailure	241-250	78071d3184cc93bcd64dd2167c1b47e54ef5493d32cdc2d85de0b549d2437681		stable		id=partialfailure-fttx3dk7
 partialpush-dugzgphc	textdata	func	examples/providers/vercel/main.go	partialPush	192-197	9fc3676f3ecc5b99ab11ae2b501daea4b4067077a101ccdff622fb94af219b69		stable		id=partialpush-dugzgphc
 placeholderpattern-up25s3m5	textdata	const	dotenv/cli/envkit/envkit.go	DefaultPlaceholderPattern	38	2f72ac10ce6bc71593b9981c62c9de503b353ee3c066df164cf8d188eeb826f0	@maintainers	stable		id=placeholderpattern-up25s3m5 owner=@maintainers stability=stable
@@ -236,7 +237,7 @@ readcomment-t7x4xa8a	textdata	func	examples/jsonc/arrays-comments/main.go	readCo
 readcomments-66jq6c8d	textdata	func	examples/jsonc/read-config/main.go	readComments	155-164	8acdf5026212b798152f84cefedbdd21510a86ee511ea174969dc5e27ea5360c		stable		id=readcomments-66jq6c8d
 readenvmap-mv7e44qp	textdata	func	examples/getting-started/first-read/main.go	readEnvMap	55-62	148d76bacedca101eaffb21b1ce4517980c82d2bece90f38ea67509326e6a3a4		stable		id=readenvmap-mv7e44qp
 readexpanded-n5grq4ta	textdata	func	examples/jsonc/expand/plugins.go	readExpanded	110-129	fc896ae7d85f4b33f5620b73a808c78643f03a1f665284f1923fbf481ec031f8		stable		id=readexpanded-n5grq4ta
-readfile-gm56cbjv	textdata	func	examples/jsonc/read-config/main.go	readFile	297-308	d8e5f788051cdc18d8801f4708f534a643a62696060b39d4006e469ab0fb784e		stable		id=readfile-gm56cbjv
+readfile-gm56cbjv	textdata	func	examples/jsonc/read-config/main.go	readFile	322-333	d8e5f788051cdc18d8801f4708f534a643a62696060b39d4006e469ab0fb784e		stable		id=readfile-gm56cbjv
 readjsoncmap-ap2395qz	textdata	func	examples/getting-started/first-read/main.go	readJSONCMap	87-94	f2426655be61ed8a0005b748062a9f67862fb90ed0988acfd2dee01de0bedde7		stable		id=readjsoncmap-ap2395qz
 readondisk-5bukm7sy	textdata	func	examples/jsonc/extends/main.go	readOnDisk	141-157	6a79fafe80250314072624add6719a427192e91d6cf814ef4037f02a500d1694		stable		id=readondisk-5bukm7sy
 readpaths-55tx8e6t	textdata	func	examples/jsonc/read-config/main.go	readPaths	170-189	6756be2070fcf7edac1c06b1408ea9e0010f7dc49e44b681d3a9ca949e101b63		stable		id=readpaths-55tx8e6t
@@ -291,7 +292,7 @@ shell-runothershell-h2c9t5rb	textdata	func	examples/shell/run/main.go	runOtherSh
 shell-runwithoptions-p7w3n6vc	textdata	func	examples/shell/run/main.go	runWithOptions	62-84	50deb6fb92dbc10b518a13a67f09ea49514f54b4be7feee8db77e587a9af0052		stable		id=shell-runwithoptions-p7w3n6vc
 shell-stdinclosed-n9b6w4ty	textdata	func	examples/shell/errors/main.go	stdinClosed	95-102	07603be998f6d8d7e5058aff5846e2bb1c849d5dc87b6d27fa1313f5a0b813b8		stable		id=shell-stdinclosed-n9b6w4ty
 shell-timeouts-c8x4f1pn	textdata	func	examples/shell/errors/main.go	timeouts	65-79	2d5036f720e9ec9215a905652ad0bb5e6c5ba68f862e9d24905920548c2d2889		stable		id=shell-timeouts-c8x4f1pn
-showsyntaxerror-gsq5n4wh	textdata	func	examples/jsonc/read-config/main.go	showSyntaxError	285-292	64c7e633bb0a7486dec75ceedc9b67a05e4d68198afb3a7a715e3af5569bbed9		stable		id=showsyntaxerror-gsq5n4wh
+showsyntaxerror-gsq5n4wh	textdata	func	examples/jsonc/read-config/main.go	showSyntaxError	310-317	64c7e633bb0a7486dec75ceedc9b67a05e4d68198afb3a7a715e3af5569bbed9		stable		id=showsyntaxerror-gsq5n4wh
 shrinkarray-pwtb9zs9	textdata	func	examples/jsonc/arrays-comments/main.go	shrinkArray	72-74	0d27304932f9a8969bf98546075c87bbf574adcd7ce4c33995188de44a0fc7d1		stable		id=shrinkarray-pwtb9zs9
 src-62pdqreb	textdata	const	examples/jsonc/expand/main.go	src	25-34	e33da370e3ff243a5e4a3012db201c339a694337f4d186850848b8d4b307718a		stable		id=src-62pdqreb
 src-v5375csv	textdata	const	examples/jsonc/arrays-comments/main.go	src	18-26	6bff206550cbea8b22fb4744535633565545f57c22d9f8e0a3781231c5522f19		stable		id=src-v5375csv

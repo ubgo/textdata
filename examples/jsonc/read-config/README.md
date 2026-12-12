@@ -25,6 +25,7 @@ paths: a.internal a.internal true slash key
 port value at app.jsonc:4:11, key at 4:3
 JSON() parses under Strict(): 2 servers
 decoded: billing on 8080 via b.internal
+Decode: port 0 | DecodeStrict: app.jsonc:3:3: prot: unknown key "prot"
 strict: true
 strict error: data.json:1:12: trailing comma is not allowed in strict JSON
 ParseReader, Bytes equals Render: true

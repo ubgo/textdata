@@ -65,7 +65,7 @@ Three entry points build a `*Doc`:
 `ParseReader` reads to the end and parses. `Bytes()` is what `Save` would write, the same bytes as `Render()`; it exists so plugins can see the document through the shared `plugin.Document` view.
 
 <!-- ds:block id=parsefromreader-2uj8g78s -->
-**parseFromReader** · [`examples/jsonc/read-config/main.go:272-279`](../../../examples/jsonc/read-config/main.go#L272-L279)
+**parseFromReader** · [`examples/jsonc/read-config/main.go:297-304`](../../../examples/jsonc/read-config/main.go#L297-L304)
 
 ```go
 func parseFromReader(w io.Writer) error {
@@ -84,7 +84,7 @@ func parseFromReader(w io.Writer) error {
 For a file that must stay plain JSON (a `package.json`, an API payload), add `jsonc.Strict()`. Comments, trailing commas and a BOM become errors, and the parser then accepts exactly what `encoding/json.Valid` accepts (a differential fuzz test pins this). `IsStrict` tells a tool which mode a document was parsed in.
 
 <!-- ds:block id=parsestrict-p6sb4csj -->
-**parseStrict** · [`examples/jsonc/read-config/main.go:257-266`](../../../examples/jsonc/read-config/main.go#L257-L266)
+**parseStrict** · [`examples/jsonc/read-config/main.go:282-291`](../../../examples/jsonc/read-config/main.go#L282-L291)
 
 ```go
 func parseStrict(w io.Writer) error {
@@ -105,7 +105,7 @@ func parseStrict(w io.Writer) error {
 Parsing is tolerant: `Parse` always returns a `*Doc`, even when it also returns an error. The error is a `pos.ErrorList` whose entries read `file:line:col: message`, and `doc.Err()` returns it again later. The document keeps the tree up to the first error, still renders its input unchanged, and refuses edits, `Decode` and `JSON` with `ErrInvalid`.
 
 <!-- ds:block id=showsyntaxerror-gsq5n4wh -->
-**showSyntaxError** · [`examples/jsonc/read-config/main.go:285-292`](../../../examples/jsonc/read-config/main.go#L285-L292)
+**showSyntaxError** · [`examples/jsonc/read-config/main.go:310-317`](../../../examples/jsonc/read-config/main.go#L310-L317)
 
 ```go
 func showSyntaxError(w io.Writer) error {

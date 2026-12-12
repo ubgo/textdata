@@ -60,7 +60,7 @@ func run(w io.Writer, dir string) error {
 		return err
 	}
 	steps := []func(io.Writer, *jsonc.Doc) error{
-		readValues, inspectStructure, readComments, readPaths, readPositions, toPlainJSON, decodeStruct,
+		readValues, inspectStructure, readComments, readPaths, readPositions, toPlainJSON, decodeStruct, decodeStrict,
 	}
 	for _, step := range steps {
 		if err := step(w, doc); err != nil {
@@ -247,6 +247,31 @@ func decodeStruct(w io.Writer, doc *jsonc.Doc) error {
 		return err
 	}
 	fmt.Fprintf(w, "decoded: %s on %d via %s\n", cfg.Name, cfg.Port, cfg.Servers[1].Host)
+	return nil
+}
+
+// typoSrc is a config with a misspelled key: "prot" for "port".
+const typoSrc = `{
+  "name": "billing",
+  "prot": 8080,
+}`
+
+// decodeStrict decodes with Config's own checks: Decode skips the
+// misspelled key and leaves the port at 0, DecodeStrict names it at its
+// line and column and decodes nothing.
+//
+//ds:def id=decodestrict-q4mzt8wk
+func decodeStrict(w io.Writer, _ *jsonc.Doc) error {
+	doc, err := jsonc.Parse([]byte(typoSrc), jsonc.WithFileName(configName))
+	if err != nil {
+		return err
+	}
+	var loose, strict Config
+	if err := doc.Decode(&loose); err != nil {
+		return err
+	}
+	err = doc.DecodeStrict(&strict)
+	fmt.Fprintf(w, "Decode: port %d | DecodeStrict: %v\n", loose.Port, err)
 	return nil
 }
 

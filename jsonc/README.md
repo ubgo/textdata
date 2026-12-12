@@ -82,6 +82,7 @@ Every read takes a [path](#paths). Raw values only: reading never expands anythi
 | `Comment(p)` | the comment attached to the value: its leading comment lines joined by `\n`, or else its trailing comment |
 | `JSON()` | plain JSON: the document without comments, trailing commas and BOM, every other byte as written |
 | `Decode(v)` | decode the whole document into `v` with `encoding/json` |
+| `DecodeStrict(v)` | `Decode`, but a key `v`'s type does not declare or a value of the wrong kind is an error at its `file:line:col` (no schema needed) |
 
 Missing paths are `ErrNotFound`. Comments attach to values: the comment lines directly above a member, or a comment after it on the same line.
 

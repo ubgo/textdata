@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=1 repo=textdata commit=2271212 scanned_at=2026-11-14T11:52:48Z
+# docsync refs format=2 extract=6 repo=textdata commit=049f3f1 scanned_at=2026-12-12T09:36:06Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 writenew-wxy7xh4t	textdata	docs/guides/base/atomicfile.md	31	block	block		68befeccd74cdd1c7f90d30f83412eb20a4354fee3677faeedc51200d947e6fb			id=writenew-wxy7xh4t
 keepmode-6ehrb3xd	textdata	docs/guides/base/atomicfile.md	49	block	block		049c69344cc01ff1445e306de8c6be9126f6eef5f3a5713cfa937c43bbd0d40b			id=keepmode-6ehrb3xd
@@ -296,7 +296,8 @@ readpositions-q9u8htda	textdata	docs/guides/jsonc/read-and-paths.md	164	block	bl
 toplainjson-fgubdyv8	textdata	docs/guides/jsonc/read-and-paths.md	187	block	block		f23455f7cff5ade821b86d94174dae968321584ba28b56500340c9a5991c814a			id=toplainjson-fgubdyv8
 config-e43h99u8	textdata	docs/guides/jsonc/read-and-paths.md	214	block	block		3ed8528bd26cbda6068547ef65ca24060954ad4a9bbf6621023e1d399aa2cd5c			id=config-e43h99u8
 decodestruct-xzsp4vpj	textdata	docs/guides/jsonc/read-and-paths.md	228	block	block		6b0d49e4918213efb6d0b485bcf4e2b0e82cc3253f66a0c1a61daf5104e0dace			id=decodestruct-xzsp4vpj
-readfile-gm56cbjv	textdata	docs/guides/jsonc/read-and-paths.md	247	block	block		d8e5f788051cdc18d8801f4708f534a643a62696060b39d4006e469ab0fb784e			id=readfile-gm56cbjv
+decodestrict-q4mzt8wk	textdata	docs/guides/jsonc/read-and-paths.md	245	block	block		597562fd5a10768a7930231dd3471de157ce1013b721bb630387dec7c006dd29			id=decodestrict-q4mzt8wk
+readfile-gm56cbjv	textdata	docs/guides/jsonc/read-and-paths.md	273	block	block		d8e5f788051cdc18d8801f4708f534a643a62696060b39d4006e469ab0fb784e			id=readfile-gm56cbjv
 saveinplace-fta7uvyk	textdata	docs/guides/jsonc/save.md	17	block	block		a8604a12ec4a53101d1fd3733cb6283628dd76c140e4628acec206581fac1860			id=saveinplace-fta7uvyk
 createonfirstrun-ncqexkt5	textdata	docs/guides/jsonc/save.md	39	block	block		d5c5e9964c5dd79a9c897afb9f71b0b1be3b07edb6aaa40f3554fe9d8c0a11fc			id=createonfirstrun-ncqexkt5
 savethroughsymlink-dufagknt	textdata	docs/guides/jsonc/save.md	69	block	block		b496eaceedb2c9b2f060d9c1c5ef9765770bffd9472d97c571546210847b53b7			id=savethroughsymlink-dufagknt
@@ -389,7 +390,7 @@ tokenenvvars-egswkuty	textdata	dotenv/cli/providers/github/README.md	61	block	li
 secretnamere-844cw9m5	textdata	dotenv/cli/providers/github/README.md	81	block	link		0dd876f29c7d53c9f704bf2f5efc156fd9e78c812b569e054c3310ea854aef31	aa008d380c4bf8c966fe16c99cd8dc93871f2fbb0011be19e87e46260a479cf1		id=secretnamere-844cw9m5
 verceldefaulttarget-w4c9y8nf	textdata	dotenv/cli/providers/vercel/README.md	46	block	link		cdd045107527a60fcf58a287a29c03695dab735806998a565da4353b66fe0d95	01fa97c8f16e201c6c2ee893f39a243182535ad3aa39aecc1723ef1c6e9c2b35		id=verceldefaulttarget-w4c9y8nf
 vercelresolveproject-6w9rnap9	textdata	dotenv/cli/providers/vercel/README.md	59	block	link		943ff8f92758db2c2f67553b480605d167e00cff01cde2e47f0ed88b31081361	19d37a8972da321e001483fcab9d59a2d3a9db3ae404a46e9fc5ac7d4497f7e6		id=vercelresolveproject-6w9rnap9
-update-v2hk4zns	textdata	jsonc/README.md	145	block	link		afe8abc20998a78316fcaffb502ddbb7dcc75f5988a574948d333e394902c8ca	36324e10d191f047ea8ca7598790fa17623578e1d35c11dba264c6703a17beb3		id=update-v2hk4zns
-withcommandcontext-3z9bvvrh	textdata	jsonc/README.md	155	block	link		bf84d403242f3a4292e00dae80c97507a3f471383ebba4073a2cc87b22d74dff	dc5ca236cc705104378c87dea139b327fc847f89ecde0fd69521117af2352d21		id=withcommandcontext-3z9bvvrh
-withstrictexpand-tnccxzjq	textdata	jsonc/README.md	246	block	link		c4a3b0dd7f51e2fda2562da57e925567971940906956a3a5fd9455d32cd7e6e9	c01ebfb57459e83bc42d185da044366d4609117c87834d9af8e7d93495a25578		id=withstrictexpand-tnccxzjq
-strictkeys-z4ruxr9j	textdata	jsonc/schema/README.md	68	block	link		645fab1c4c80d3748f4c45e81ca183d90e5c998191aacdb94a187e3622ab9dd2	dec356e015b7d94f11e61d4d4cf88325b33c56972c2c07944462274600c8a972		id=strictkeys-z4ruxr9j
+update-v2hk4zns	textdata	jsonc/README.md	146	block	link		afe8abc20998a78316fcaffb502ddbb7dcc75f5988a574948d333e394902c8ca	36324e10d191f047ea8ca7598790fa17623578e1d35c11dba264c6703a17beb3		id=update-v2hk4zns
+withcommandcontext-3z9bvvrh	textdata	jsonc/README.md	156	block	link		bf84d403242f3a4292e00dae80c97507a3f471383ebba4073a2cc87b22d74dff	dc5ca236cc705104378c87dea139b327fc847f89ecde0fd69521117af2352d21		id=withcommandcontext-3z9bvvrh
+withstrictexpand-tnccxzjq	textdata	jsonc/README.md	247	block	link		c4a3b0dd7f51e2fda2562da57e925567971940906956a3a5fd9455d32cd7e6e9	c01ebfb57459e83bc42d185da044366d4609117c87834d9af8e7d93495a25578		id=withstrictexpand-tnccxzjq
+strictkeys-z4ruxr9j	textdata	jsonc/schema/README.md	69	block	link		645fab1c4c80d3748f4c45e81ca183d90e5c998191aacdb94a187e3622ab9dd2	dec356e015b7d94f11e61d4d4cf88325b33c56972c2c07944462274600c8a972		id=strictkeys-z4ruxr9j

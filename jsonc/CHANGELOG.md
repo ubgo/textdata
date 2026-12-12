@@ -6,6 +6,8 @@ All notable changes to `github.com/ubgo/textdata/jsonc` are listed here. The for
 
 ### Added
 
+- `Doc.DecodeStrict(v)`: `Decode` after checking the document against `v`'s type. A key the target struct does not declare and a value of the wrong kind are errors at their `file:line:col` (a `pos.ErrorList` in document order, worded like `schema.Validate`: `parts[0].prise: unknown key "prise"`, `count: must be number, got string`), and nothing is decoded. Keys match json tag names exactly; embedded structs, maps, lists, `null`, `,string` and `json.Unmarshaler` / `encoding.TextUnmarshaler` types follow `encoding/json`. Use case: a program reading a hand-written config file wants a typo to be an error, not a setting that silently does nothing, and wants it without the schema package (reflection over tags, regular expressions, big numbers: about 320 KB in a stripped binary). The `read-config` example shows it.
+
 - `schema.Provider`: a type with a `JSONSchema() *Schema` method (value or pointer receiver) is described by it in `FromStruct` instead of `{}`, so a type that decodes itself (a string-or-object field, a word from a fixed list) gets completion in editors and positioned errors from `Validate`. A pointer to it also allows `null`; the field's `doc` tag becomes the description, the method's own stays when the field has none; a nil result is an error naming the field. Types without the method are described as before.
 
 ## [0.1.7] - 2026-11-18

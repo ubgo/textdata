@@ -240,12 +240,38 @@ func decodeStruct(w io.Writer, doc *jsonc.Doc) error {
 ```
 <!-- /ds:block hash=6b0d49 -->
 
+`DecodeStrict(v)` is `Decode` with the checks a hand-written config file needs. A key the struct does not declare (a typo), and a value of the wrong kind, are errors at their `file:line:col`, every one of them in document order, and nothing is decoded. Keys match the json tag names exactly; embedded structs, maps, lists, `null`, `,string` and types that decode themselves follow `encoding/json`'s rules. It needs only the Go type: no schema, and no schema package in the binary (for checks beyond keys and kinds, such as allowed values, see the [schema guide](../jsonc-tools/schema.md)).
+
+<!-- ds:block id=decodestrict-q4mzt8wk -->
+**decodeStrict** · [`examples/jsonc/read-config/main.go:264-276`](../../../examples/jsonc/read-config/main.go#L264-L276)
+
+```go
+func decodeStrict(w io.Writer, _ *jsonc.Doc) error {
+	doc, err := jsonc.Parse([]byte(typoSrc), jsonc.WithFileName(configName))
+	if err != nil {
+		return err
+	}
+	var loose, strict Config
+	if err := doc.Decode(&loose); err != nil {
+		return err
+	}
+	err = doc.DecodeStrict(&strict)
+	fmt.Fprintf(w, "Decode: port %d | DecodeStrict: %v\n", loose.Port, err)
+	return nil
+}
+```
+<!-- /ds:block hash=597562 -->
+
+```text
+Decode: port 0 | DecodeStrict: app.jsonc:3:3: prot: unknown key "prot"
+```
+
 ## Step 8 — Read a file in one call
 
 `jsonc.Read(path, opts...)` opens the file and decodes it into a `map[string]any`. With an Includer plugin installed it merges `$extends` bases first ([extends](extends.md)); with `WithExpand()` it expands references next ([expansion](expansion-and-plugins.md)). Unlike `Open`, `Read` fails on a missing file: the error names the path and wraps `fs.ErrNotExist`, so `errors.Is(err, fs.ErrNotExist)` tells a missing file from a broken one.
 
 <!-- ds:block id=readfile-gm56cbjv -->
-**readFile** · [`examples/jsonc/read-config/main.go:297-308`](../../../examples/jsonc/read-config/main.go#L297-L308)
+**readFile** · [`examples/jsonc/read-config/main.go:322-333`](../../../examples/jsonc/read-config/main.go#L322-L333)
 
 ```go
 func readFile(w io.Writer, dir string) error {
