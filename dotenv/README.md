@@ -400,7 +400,7 @@ Disabled entries stay **inactive** — `Get`, `Has`, `Count`, `Map`, and `Keys` 
 
 ### Turning one back on
 
-`f.Unset("DB_USER", false)` comments a setting out; `f.Restore("DB_USER")` turns it back on ([`ExampleFile_Restore`](example_edit_test.go)). `Restore` removes the exact marker recorded for that entry, so `#DB_USER=admin` comes back without inventing a space, and an indented `   # DB_USER=admin` keeps its indentation. Disable followed by restore returns the file to its **original bytes** — a fuzz property, not just a test case.
+`f.Unset("DB_USER", false)` comments a setting out; `f.Restore("DB_USER")` turns it back on ([`ExampleFile_Restore`](example_edit_test.go)). `Restore` removes the exact marker recorded for that entry, so `#DB_USER=admin` comes back without inventing a space, and an indented `   # DB_USER=admin` keeps its indentation. `Unset` puts the marker after the indentation (`  KEY=v` becomes `  # KEY=v`), so the indentation also comes back after `Save` and a reload. Disable followed by restore returns the file to its **original bytes** — a fuzz property, not just a test case.
 
 Two limits, both pinned by tests:
 

@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=textdata commit=3aef656 scanned_at=2026-12-12T18:56:31Z
+# docsync refs format=2 extract=6 repo=textdata commit=b40dd8c scanned_at=2026-12-12T19:09:43Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 writenew-wxy7xh4t	textdata	docs/guides/base/atomicfile.md	31	block	block		68befeccd74cdd1c7f90d30f83412eb20a4354fee3677faeedc51200d947e6fb			id=writenew-wxy7xh4t
 keepmode-6ehrb3xd	textdata	docs/guides/base/atomicfile.md	49	block	block		049c69344cc01ff1445e306de8c6be9126f6eef5f3a5713cfa937c43bbd0d40b			id=keepmode-6ehrb3xd
@@ -110,8 +110,8 @@ quotingtriggers-xsur5zum	textdata	docs/guides/dotenv/editing.md	36	block	link		6
 setvalues-m6tc9w2k	textdata	docs/guides/dotenv/editing.md	38	block	block	c4e4cb4fc6a028f4bde49f065885549a53205db1b984c80b8c01f9278850e43e	4f92a189838a3954737b21498fe7077106263bd5c21967afebfd80b9c6da7784			id=setvalues-m6tc9w2k
 erranchornotfound-7696gb9k	textdata	docs/guides/dotenv/editing.md	67	block	link		e802980e32fe34ba23d72a570743566a6ded4227844c8e813f0a40e0e01aa81d	15fe05cb2d802cadbcf946112510556563c0513ca9d922ab0efc5489988c165c		id=erranchornotfound-7696gb9k
 placekeys-y3fd7h5n	textdata	docs/guides/dotenv/editing.md	69	block	block		9579cae34853b573b232441f4faeed2107bb52ce27820721b1470cb059f1db4a			id=placekeys-y3fd7h5n
-commentmarker-6gh5ejhx	textdata	docs/guides/dotenv/editing.md	94	block	link		1e6e0a49e30682666ddac4140829526075f8ab13dedb22bafaac34a514574cd5	c30619fafec6f5bad26ea14fa8d4e73c17a211a2d45c097865e8b1d5b81adb66		id=commentmarker-6gh5ejhx
-unset-ahj88kj2	textdata	docs/guides/dotenv/editing.md	94	block	link	d704c9f533ffcb2095bcf45d84ee8277465cc5d882bda695b3cd1e91596b60d9	b082fc28d0e6735d3da8bfd612c6e8f5374e203acab606295f916bc49b7d76cc	1e50478110f028a7f5a1d3f1c2a7595aa18fa30c3981e1f45ae7aff34f8d44bb		id=unset-ahj88kj2
+commentmarker-6gh5ejhx	textdata	docs/guides/dotenv/editing.md	94	block	link		1e6e0a49e30682666ddac4140829526075f8ab13dedb22bafaac34a514574cd5	122c8cbed68876733866a338a2c393a1a075df3a084ee206273bcac6d3861300		id=commentmarker-6gh5ejhx
+unset-ahj88kj2	textdata	docs/guides/dotenv/editing.md	94	block	link	7485aba3e4a44b8ce3006d880e2a925eb356f39fb7ae364b1aef5c0a9b539f2b	b082fc28d0e6735d3da8bfd612c6e8f5374e203acab606295f916bc49b7d76cc	1e50478110f028a7f5a1d3f1c2a7595aa18fa30c3981e1f45ae7aff34f8d44bb		id=unset-ahj88kj2
 restore-jyvxum4p	textdata	docs/guides/dotenv/editing.md	98	block	link		9658f3161177a26ca8e2bb4ed12474a62a2a1cfd980e3e4599c549374cf7b0a9	7fc0e3667087b94e666c060f836e38e8135e39d9c84e2664b90a2f3fc458f59d		id=restore-jyvxum4p
 toggle-r8kb2q6v	textdata	docs/guides/dotenv/editing.md	100	block	block		5e9b7ca6c5929922912c0bae114d1074203aebd8eaee6f40dad0e09383172408			id=toggle-r8kb2q6v
 inherited-j4wz6c8p	textdata	docs/guides/dotenv/editing.md	123	block	block	43cc18a569891dff3f0bca284f6706da42dcccb528192cabf7a154dfa1b867d3	028b3f4b37a5d853e09202c67f1840cd1a1e590fde8d7df5e30cf612c7028177			id=inherited-j4wz6c8p
@@ -377,7 +377,7 @@ memplugin-meta-h2jyhftr	textdata	docs/guides/providers/write-a-provider.md	150	b
 newdeps-gcrdbt82	textdata	docs/guides/providers/write-a-provider.md	164	block	block		7214698da342f37fbfb3e665344d80266ae74cea2983954e2091a1307a75fd6a			id=newdeps-gcrdbt82
 execute-kwuqrdz4	textdata	docs/guides/providers/write-a-provider.md	193	block	block		f6a6081955bced0175c8f7c396b888fbc87aedfd561b58a485c315ac6bc5b3ad			id=execute-kwuqrdz4
 partialfailure-fttx3dk7	textdata	docs/guides/providers/write-a-provider.md	228	block	block		78071d3184cc93bcd64dd2167c1b47e54ef5493d32cdc2d85de0b549d2437681			id=partialfailure-fttx3dk7
-unset-ahj88kj2	textdata	dotenv/README.md	248	block	link	d704c9f533ffcb2095bcf45d84ee8277465cc5d882bda695b3cd1e91596b60d9	b082fc28d0e6735d3da8bfd612c6e8f5374e203acab606295f916bc49b7d76cc	11fbd2ad2b8617a8c175c3f6fa609de8a0fd1bb8d434d283b6014f84a2bc4d91		id=unset-ahj88kj2
+unset-ahj88kj2	textdata	dotenv/README.md	248	block	link	7485aba3e4a44b8ce3006d880e2a925eb356f39fb7ae364b1aef5c0a9b539f2b	b082fc28d0e6735d3da8bfd612c6e8f5374e203acab606295f916bc49b7d76cc	11fbd2ad2b8617a8c175c3f6fa609de8a0fd1bb8d434d283b6014f84a2bc4d91		id=unset-ahj88kj2
 writeto-eemankjv	textdata	dotenv/README.md	248	block	link		84bf5f117b5aa7a25660b2e75adc49fc97a3ce64bad64ba22d71c9a0343ca2f0	11fbd2ad2b8617a8c175c3f6fa609de8a0fd1bb8d434d283b6014f84a2bc4d91		id=writeto-eemankjv
 withcommandcontext-v6889xsb	textdata	dotenv/README.md	889	block	link		bf84d403242f3a4292e00dae80c97507a3f471383ebba4073a2cc87b22d74dff	d140ca97dddd27105dde6e45833cf7d0813e9e25663002221c66b3d445d95efc		id=withcommandcontext-v6889xsb
 withstrictexpand-at8hy283	textdata	dotenv/README.md	960	block	link		c4a3b0dd7f51e2fda2562da57e925567971940906956a3a5fd9455d32cd7e6e9	2fe23b3345212fd3b563dde633ef0e2d3d7d03ab1a24ba42eb55a9b0456bab18		id=withstrictexpand-at8hy283

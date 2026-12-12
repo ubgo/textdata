@@ -4,6 +4,18 @@ All notable changes to `github.com/ubgo/textdata/dotenv` are listed here. The fo
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-13
+
+### Fixed
+
+- `Unset(key, false)` on an indented setting, followed by `Save`, a reload and `Restore`, lost the indentation, in both modes: `    KEY=v` came back as `KEY=v`. `Unset` put the comment marker at column zero (`#     KEY=v`), and a reload reads the blanks after a marker as part of the marker. `Unset` now puts the marker after the first line's indentation (`    # KEY=v`), which restores as `    KEY=v`. This covers spaces, tabs, mixed indentation, an indented `export` line and a first line after a byte order mark. Continuation lines of a multi-line value keep the marker at column zero. Within one session `Unset` then `Restore` was already exact and still is.
+- A disabled pair indented before its marker (`  # KEY=v`, by hand or by `Unset`) kept the indentation on `Restore` but lost it on the next `Set`, which rewrote the line as `KEY=new`. The indentation is now part of the pair's prefix, so `Set` keeps it.
+- Reading is unchanged: every line on disk reads as the same pair, comment or disabled pair as before. A line commented out by v0.1.11 or earlier (`#   KEY=v`) still restores as `KEY=v`, since it cannot be told apart from a hand-written `#   KEY=v`.
+
+### Documentation
+
+- The editing guide says where `Unset` puts the marker and lists the older-file case under Pitfalls. `TestUnsetKeepsIndentAcrossReload` pins each case in both modes through `Unset`, a reload, `Restore` and `Set`; `TestOnceDroppedLines` now also checks the restored bytes after a reload, and `FuzzDisableEnableIsReversible` checks the round trip across a reload.
+
 ## [0.1.11] - 2026-12-13
 
 ### Fixed

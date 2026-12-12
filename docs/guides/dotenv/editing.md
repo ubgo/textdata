@@ -91,7 +91,7 @@ func placeKeys(w io.Writer) error {
 
 ## Step 3 — Turn a setting off and back on
 
-[`Unset(key, del)`](ds:block?id=unset-ahj88kj2) deactivates the last active entry for `key` and reports whether it found one. With `del = false` it comments out every physical line of the entry [with `# `](ds:block?id=commentmarker-6gh5ejhx): the setting stays in the file, readable and reversible. With `del = true` it removes the entry. Calling it again on a key that is already commented out returns `false`.
+[`Unset(key, del)`](ds:block?id=unset-ahj88kj2) deactivates the last active entry for `key` and reports whether it found one. With `del = false` it comments out every physical line of the entry [with `# `](ds:block?id=commentmarker-6gh5ejhx), placed after the line's indentation (`  KEY=v` becomes `  # KEY=v`), so the setting stays in the file, readable and reversible, and a `Restore` after `Save` and a reload gives the indentation back. With `del = true` it removes the entry. Calling it again on a key that is already commented out returns `false`.
 
 `Disabled()` lists commented-out settings (`KindDisabledPair`, whether a person or `Unset` commented them out) as `[]dotenv.Pair` in file order; a plain comment such as `# just a note` is not listed. That lets a tool say "DB_USER is disabled" instead of "DB_USER is missing", which are different problems with different fixes.
 
@@ -373,6 +373,7 @@ The baked file says `DOMAIN=acme.io` but still points its URLs at staging. More 
 - **Appending after an unterminated quote.** If the last value in a file opens a quote and never closes it, everything you append is read back as part of that value, because the open quote keeps consuming lines. The source was already broken, and guessing where the quote should have closed would corrupt real multi-line values. Check files you did not write before appending (pinned by `TestAppend_UnterminatedQuoteSwallowsWhatFollows`).
 - **`Restore` targets the last disabled entry.** With more than one commented-out entry for a key, `Restore` re-enables the last one, which is not always the one `Unset` just created (pinned by `TestRestore_TargetsTheLastDisabledEntry`).
 - **A commented-out multi-line value cannot be restored after a reload.** In one session, `Unset` keeps the block together and `Restore` reverses it fully. Once saved and re-read, each commented line is a separate comment.
+- **A line commented out by v0.1.11 or earlier restores without its indentation.** Those versions put the marker at column zero (`#   KEY=v`), and the blanks after a marker read as part of the marker, the same as a hand-written `#   KEY=v`. Since v0.1.12 `Unset` writes `  # KEY=v`, which restores as `  KEY=v` (pinned by `TestUnsetKeepsIndentAcrossReload`).
 - **Prose shaped like a setting counts as disabled.** `# TODO=fix this` is listed by `Disabled()` and can be re-enabled by `Restore("TODO")`. See [entries.md › Pitfalls](entries.md#pitfalls).
 - **`Set` on an inherited name adds a new pair.** For a file with a bare `HOME` line, `Set("HOME", "/x")` appends `HOME=/x` and keeps the `HOME` declaration, so `Inherited()` still lists `HOME`.
 - **Match `ErrAnchorNotFound` with `errors.Is`, not `==`.** The returned error wraps the sentinel with the anchor key (`dotenv: anchor key not found: "NOPE"`), so a direct comparison never matches.

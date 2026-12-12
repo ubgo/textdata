@@ -276,10 +276,12 @@ func (f *File) parseComment(line, raw, bom string, g *grammar) *Entry {
 		return &Entry{Kind: KindComment, Raw: []string{raw}, attached: true}
 	}
 
+	// The indentation before the marker belongs to the setting's prefix:
+	// after Restore the line keeps it, and a Set must write it back.
 	e := &Entry{
 		Kind:          KindDisabledPair,
 		Key:           m[2],
-		prefix:        bom + m[1],
+		prefix:        bom + line[:marker] + m[1],
 		commentPrefix: prefix,
 		Raw:           []string{raw},
 		attached:      true,

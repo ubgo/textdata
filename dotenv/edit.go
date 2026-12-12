@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/ubgo/textdata/expand"
 	"github.com/ubgo/textdata/pos"
@@ -608,6 +609,8 @@ func (f *File) Restore(key string) bool {
 //
 // With del=false every physical line of the entry is commented out: reversible,
 // diff-friendly, and the documentation above it stays attached to something.
+// The marker goes after the first line's indentation ("  KEY=v" becomes
+// "  # KEY=v"), so Restore gives the indentation back after a reload too.
 // With del=true the entry is removed outright.
 func (f *File) Unset(key string, del bool) (found bool) {
 	for i := len(f.entries) - 1; i >= 0; i-- {
@@ -624,11 +627,20 @@ func (f *File) Unset(key string, del bool) (found bool) {
 		for j, line := range e.Raw {
 			// A byte order mark stays first in the file, so the commented
 			// line still reads as a disabled pair after a reload.
+			bom := ""
 			if rest, ok := strings.CutPrefix(line, utf8BOM); ok {
-				e.Raw[j] = utf8BOM + commentMarker + rest
-				continue
+				bom, line = utf8BOM, rest
 			}
-			e.Raw[j] = commentMarker + line
+			// On the first line the marker goes after the indentation, not
+			// at column zero: a reload reads the blanks after a marker as
+			// part of the marker, so "#   KEY=v" would restore as "KEY=v".
+			// Continuation lines of a multi-line value are value text, so
+			// they keep the marker at column zero.
+			indent := ""
+			if j == 0 {
+				indent = line[:len(line)-len(strings.TrimLeftFunc(line, unicode.IsSpace))]
+			}
+			e.Raw[j] = bom + indent + commentMarker + line[len(indent):]
 		}
 		e.Kind = KindDisabledPair
 		e.commentPrefix = commentMarker

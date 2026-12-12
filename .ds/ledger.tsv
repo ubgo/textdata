@@ -1,4 +1,4 @@
-# docsync ledger format=2 extract=6 repo=textdata commit=3aef656 scanned_at=2026-12-12T18:56:31Z
+# docsync ledger format=2 extract=6 repo=textdata commit=b40dd8c scanned_at=2026-12-12T19:09:43Z
 id	repo	kind	file	symbol	lines	hash	owner	stability	env	args
 appendraw-x7zj7axp	textdata	func	examples/jsonc/arrays-comments/main.go	appendRaw	80-82	e577261816442ef2676e963f049fbe4f2bcd1690ae5ff832e5223e7264c662d6		stable		id=appendraw-x7zj7axp
 appendvsset-h7nr4x2c	textdata	func	examples/dotenv/editing/main.go	appendVsSet	168-175	1c7702644a20b8b11b51341910e614ebd6ae10d716ad588376504b1748740623		stable		id=appendvsset-h7nr4x2c
@@ -17,12 +17,12 @@ capabilities-c6u7z394	textdata	func	examples/base/registry/main.go	capabilities	
 capabilities-kmsggtyr	textdata	const	dotenv/plugin.go	CapLookup	118-128	d035fc0b40b2cdd500c4dcbd1caeb92566e24a6f1a826bffb468a75be83e8427	@maintainers	stable		id=capabilities-kmsggtyr owner=@maintainers stability=stable
 childenvironment-5m6hvqgp	textdata	func	examples/cli/envkit-ops/main.go	childEnvironment	192-201	c632141ad2c865d585cf81a1a2b46cdb143cf78d1a0c6064c0444166cd4b0e9d		stable		id=childenvironment-5m6hvqgp
 colondelimiter-u8dh4n6q	textdata	func	examples/dotenv/syntax/main.go	colonDelimiter	126-132	e12b4cf26b2c6c3fd19944837f6e698c6f641fb8919d8a833a36f90be8b5b4b5		stable		id=colondelimiter-u8dh4n6q
-colonprose-cthvdumn	textdata	func	dotenv/parse.go	colonProse	313-330	c587f08423cdaa61df8a57bee11e131c66b60ff2e2ba75b5a140158d959c3521	@maintainers	stable		id=colonprose-cthvdumn owner=@maintainers stability=stable
+colonprose-cthvdumn	textdata	func	dotenv/parse.go	colonProse	315-332	c587f08423cdaa61df8a57bee11e131c66b60ff2e2ba75b5a140158d959c3521	@maintainers	stable		id=colonprose-cthvdumn owner=@maintainers stability=stable
 commandofferror-j9abapdg	textdata	type	expand/expand.go	CommandOffError	232-236	15ca998b8e86af81502e7b1eb9c3cd2e94d4e256164ee09e111abe4327fc4fed	@maintainers	stable		id=commandofferror-j9abapdg owner=@maintainers stability=stable
 commands-7z2aksvq	textdata	func	examples/base/expand-engine/main.go	commands	108-137	cffe2bdd28dcc9cedbcecb4a764c1915b80c4a4b76e23d4a76e0313a5e999d25		stable		id=commands-7z2aksvq
 commands-w5pk9d3r	textdata	func	examples/dotenv/expansion/main.go	commands	197-229	01c6c0a79b11b6480415fdd14448ce2401f74d33813f9708ac4786a8c43636ba		stable		id=commands-w5pk9d3r
 commandsubstitution-npg99swj	textdata	func	examples/jsonc/expand/plugins.go	commandSubstitution	92-103	58d71023d458bebaed339deff333c2ab214a4a2a41cb2a00e372afc5bea0500c		stable		id=commandsubstitution-npg99swj
-commentmarker-6gh5ejhx	textdata	const	dotenv/edit.go	commentMarker	398	1e6e0a49e30682666ddac4140829526075f8ab13dedb22bafaac34a514574cd5	@maintainers	stable		id=commentmarker-6gh5ejhx owner=@maintainers stability=stable
+commentmarker-6gh5ejhx	textdata	const	dotenv/edit.go	commentMarker	399	1e6e0a49e30682666ddac4140829526075f8ab13dedb22bafaac34a514574cd5	@maintainers	stable		id=commentmarker-6gh5ejhx owner=@maintainers stability=stable
 comments-k2rf5y8j	textdata	func	examples/dotenv/syntax/main.go	comments	107-120	2dd049da009668df8fd87e727a86fce0cd16c43714cbe876892e7b67f93732b0		stable		id=comments-k2rf5y8j
 config-apr2nsth	textdata	type	examples/getting-started/first-read/main.go	Config	26-32	44786d831a92ff9357d067e001a19f2a1e3a19e9f4db878fc008322344e97ac8		stable		id=config-apr2nsth
 config-e43h99u8	textdata	type	examples/jsonc/read-config/main.go	Config	233-239	3ed8528bd26cbda6068547ef65ca24060954ad4a9bbf6621023e1d399aa2cd5c		stable		id=config-e43h99u8
@@ -38,7 +38,7 @@ custom-resolve-d3rb33qv	textdata	func	examples/plugins/custom-resolver/main.go	S
 custom-store-decl-bkfm37jz	textdata	type	examples/plugins/custom-resolver/main.go	Store	30-50	f7123e17886a99ebd57313149cd0a6c1447440d2da73cc4f0cd891dcef48f19d		stable		id=custom-store-decl-bkfm37jz span=+20
 customplaceholder-5ddbcpnr	textdata	func	examples/providers/selection/main.go	customPlaceholder	170-176	5413dd1fafc1e37aefd0ccd3204ba3ec6450c6445d6a275a5f7a419447ab78f5		stable		id=customplaceholder-5ddbcpnr
 cycles-fh85r3fe	textdata	func	examples/base/expand-engine/main.go	cycles	144-161	9fd537e392cf26782d66f7010947c1149a350ceb26709bcfd9d80875e3da32c1		stable		id=cycles-fh85r3fe
-decodeescape-w7neknhj	textdata	func	dotenv/parse.go	decodeEscape	632-653	c466cafb722ce8592d4b416dfcb982752870119ae427d318d0585d21332a8910	@maintainers	stable		id=decodeescape-w7neknhj owner=@maintainers stability=stable
+decodeescape-w7neknhj	textdata	func	dotenv/parse.go	decodeEscape	634-655	c466cafb722ce8592d4b416dfcb982752870119ae427d318d0585d21332a8910	@maintainers	stable		id=decodeescape-w7neknhj owner=@maintainers stability=stable
 decodestrict-q4mzt8wk	textdata	func	examples/jsonc/read-config/main.go	decodeStrict	264-276	597562fd5a10768a7930231dd3471de157ce1013b721bb630387dec7c006dd29		stable		id=decodestrict-q4mzt8wk
 decodestruct-xzsp4vpj	textdata	func	examples/jsonc/read-config/main.go	decodeStruct	244-251	6b0d49e4918213efb6d0b485bcf4e2b0e82cc3253f66a0c1a61daf5104e0dace		stable		id=decodestruct-xzsp4vpj
 defaultfilemode-jwzcsmwz	textdata	const	dotenv/dotenv.go	defaultFileMode	116	9efb1358cd56f8a63d66e330f02957af87f8ff09b0b68c810b7729474046cb7b	@maintainers	stable		id=defaultfilemode-jwzcsmwz owner=@maintainers stability=stable
@@ -67,7 +67,7 @@ encrypted-w9js1f4h	textdata	func	examples/dotenv/syntax/main.go	encrypted	167-17
 envcommand-whd27a9r	textdata	func	examples/cli/embed-dotenvctl/main.go	envCommand	94-108	638b17801e5d96f5575e70256d51ae996cfd9b270fc4e05fc3541a1f3b31d404		stable		id=envcommand-whd27a9r
 envelope-44255rwu	textdata	type	clikit/outfmt/outfmt.go	envelope	117-121	697f37ef5bd7782b4d451e3448d6af997f510663f309d7b423cbfd789312f6a6	@maintainers	stable		id=envelope-44255rwu owner=@maintainers stability=stable
 eol-eefm88t3	textdata	func	dotenv/dotenv.go	File.eol	513-518	580722e96a99ad3de27d5eee22d9e6ef288376b4c277bf4f003f0880f9d12bb6	@maintainers	stable		id=eol-eefm88t3 owner=@maintainers stability=stable
-erranchornotfound-7696gb9k	textdata	const	dotenv/edit.go	ErrAnchorNotFound	24	e802980e32fe34ba23d72a570743566a6ded4227844c8e813f0a40e0e01aa81d	@maintainers	stable		id=erranchornotfound-7696gb9k owner=@maintainers stability=stable
+erranchornotfound-7696gb9k	textdata	const	dotenv/edit.go	ErrAnchorNotFound	25	e802980e32fe34ba23d72a570743566a6ded4227844c8e813f0a40e0e01aa81d	@maintainers	stable		id=erranchornotfound-7696gb9k owner=@maintainers stability=stable
 errcodes-tjhb87tm	textdata	const	clikit/outfmt/outfmt.go	CodeNotFound	34-58	b08bacd2278d89dcae71d3d730aa8b01b58b236e4970ed583f21f53d3bda3be4	@maintainers	stable		id=errcodes-tjhb87tm owner=@maintainers stability=stable
 errlocktimeout-vstm9t8y	textdata	const	atomicfile/lock.go	ErrLockTimeout	28	6d248a490aaa7cafa23bdce9eeda33d4faffe18bced2eb0016a038549eab3e60	@maintainers	stable		id=errlocktimeout-vstm9t8y owner=@maintainers stability=stable
 errmissingowner-8q6x3kye	textdata	const	examples/jsonc/lint/main.go	errMissingOwner	79	23ced55e8d881cedd2835c2a117a66d752e1e6841077dcd726962e583613253d		stable		id=errmissingowner-8q6x3kye
@@ -255,7 +255,7 @@ requireowner-rd48xv57	textdata	type	examples/jsonc/lint/main.go	requireOwner	85	
 requireowner-validate-84ecf37m	textdata	func	examples/jsonc/lint/main.go	requireOwner.Validate	91-96	26c3aeb3bae0ecdac853549820e32a4535cafeaca99cde3b60475602152b40c9		stable		id=requireowner-validate-84ecf37m
 requirevar-fxndfpjq	textdata	func	examples/jsonc/expand/main.go	requireVar	119-133	d09def6af24b53b396a8e730cb61a06c988c49d0c8874a5872c941b3e53d0d22		stable		id=requirevar-fxndfpjq
 resolver-g8wn2v5j	textdata	func	examples/dotenv/plugin-hooks/main.go	resolver	126-140	d5915591b7c90ceb51b3db272bba4f884a97b66df8a7d7e62adfeafcf974fd0f		stable		id=resolver-g8wn2v5j
-restore-jyvxum4p	textdata	func	dotenv/edit.go	File.Restore	588-602	9658f3161177a26ca8e2bb4ed12474a62a2a1cfd980e3e4599c549374cf7b0a9	@maintainers	stable		id=restore-jyvxum4p owner=@maintainers stability=stable
+restore-jyvxum4p	textdata	func	dotenv/edit.go	File.Restore	589-603	9658f3161177a26ca8e2bb4ed12474a62a2a1cfd980e3e4599c549374cf7b0a9	@maintainers	stable		id=restore-jyvxum4p owner=@maintainers stability=stable
 restorekey-j3679hwq	textdata	func	examples/jsonc/edit-config/main.go	restoreKey	129-140	cdc6781983b4c20e6449b012ab0b5f0c04428d55666165cf2c66f359f8817881		stable		id=restorekey-j3679hwq
 runashost-f5w6cdqm	textdata	func	examples/cli/embed-dotenvctl/main.go	runAsHost	84-86	67933242440688bb2d694e4aaa336c2758f7e6da2cfe42fedcaeaf9f9511ef34		stable		id=runashost-f5w6cdqm
 runchild-7dpqrucc	textdata	func	examples/cli/run-child/main.go	runChild	97-100	1b61db509c1f2311f37a3648bee8f937ba4f3851194a1ae45e165b3555fc1940		stable		id=runchild-7dpqrucc
@@ -280,7 +280,7 @@ schemes-74khhwz9	textdata	func	examples/base/expand-engine/main.go	schemes	83-10
 secretnamere-844cw9m5	textdata	const	dotenv/cli/providers/github/github.go	secretNameRe	49	0dd876f29c7d53c9f704bf2f5efc156fd9e78c812b569e054c3310ea854aef31	@maintainers	stable		id=secretnamere-844cw9m5 owner=@maintainers stability=stable
 selectdeploykeys-6ztzpzuk	textdata	func	examples/cli/envkit-ops/main.go	selectDeployKeys	95-111	50f5b82b66604194379760849adf024115dd7781bbcc6b8445529888bcd79a86		stable		id=selectdeploykeys-6ztzpzuk
 serveashost-3adxb4gf	textdata	func	examples/cli/exec-plugin/main.go	serveAsHost	96-101	1cf7e044329c93763e8d97a17f91acdfce995c12fa68881f339ba5ecd2d71eec		stable		id=serveashost-3adxb4gf
-set-jusdwzq7	textdata	func	dotenv/edit.go	File.Set	321-341	8371032dfed7a8b9009d1c6dca9b10bdec5a65297db9b3e6dd9ebf2a1b1f8121	@maintainers	stable		id=set-jusdwzq7 owner=@maintainers stability=stable
+set-jusdwzq7	textdata	func	dotenv/edit.go	File.Set	322-342	8371032dfed7a8b9009d1c6dca9b10bdec5a65297db9b3e6dd9ebf2a1b1f8121	@maintainers	stable		id=set-jusdwzq7 owner=@maintainers stability=stable
 setvalues-fuvbnztb	textdata	func	examples/jsonc/edit-config/main.go	setValues	93-98	70f6acdac0cca36cc7fb325e5e75f9be038321b603340bce132da29472369fb7		stable		id=setvalues-fuvbnztb
 setvalues-m6tc9w2k	textdata	func	examples/dotenv/editing/main.go	setValues	61-76	c4e4cb4fc6a028f4bde49f065885549a53205db1b984c80b8c01f9278850e43e		stable		id=setvalues-m6tc9w2k
 shell-exitcode-r5g2m9kw	textdata	func	examples/shell/errors/main.go	exitCode	51-59	bc110a148857b2d1d27313ecac73cbed1b4cd767197985ab93b6c937535e7c2a		stable		id=shell-exitcode-r5g2m9kw
@@ -328,7 +328,7 @@ toplainjson-fgubdyv8	textdata	func	examples/jsonc/read-config/main.go	toPlainJSO
 trimspace-butyt4h4	textdata	type	examples/jsonc/expand/plugins.go	trimSpace	41	1de054278d529671c5afb58a2c4214e1d476f60929bf9fa1e6e1464007c55c4c		stable		id=trimspace-butyt4h4
 trimspace-transformvalue-6yurxd5v	textdata	func	examples/jsonc/expand/plugins.go	trimSpace.TransformValue	46-48	01b5ccbdbe1a36197bd6fe588d8889bd0b48907510d98bb461e946aaa4058d5f		stable		id=trimspace-transformvalue-6yurxd5v
 unknownschemeerror-fg4srxup	textdata	type	expand/expand.go	UnknownSchemeError	209-216	ae3c085da12cfaf0eec4975d0cca0e393f569d45b21e6afcab9e700801b5c124	@maintainers	stable		id=unknownschemeerror-fg4srxup owner=@maintainers stability=stable
-unset-ahj88kj2	textdata	func	dotenv/edit.go	File.Unset	612-638	d704c9f533ffcb2095bcf45d84ee8277465cc5d882bda695b3cd1e91596b60d9	@maintainers	stable		id=unset-ahj88kj2 owner=@maintainers stability=stable
+unset-ahj88kj2	textdata	func	dotenv/edit.go	File.Unset	615-650	7485aba3e4a44b8ce3006d880e2a925eb356f39fb7ae364b1aef5c0a9b539f2b	@maintainers	stable		id=unset-ahj88kj2 owner=@maintainers stability=stable
 unseterror-fzc9dngm	textdata	type	expand/expand.go	UnsetError	183-195	3c274bc33275c66c595cb82080d81f13e05aa2759ec06a09f623a1fdaca80dec	@maintainers	stable		id=unseterror-fzc9dngm owner=@maintainers stability=stable
 update-v2hk4zns	textdata	func	jsonc/update.go	Update	30-52	afe8abc20998a78316fcaffb502ddbb7dcc75f5988a574948d333e394902c8ca	@maintainers	stable		id=update-v2hk4zns owner=@maintainers stability=stable
 update-yzkcq24k	textdata	func	dotenv/update.go	Update	29-56	347f0ff623fb3be4a57442fa4bc0b0a0400ceef7339c408bdcdb8728e16803e9	@maintainers	stable		id=update-yzkcq24k owner=@maintainers stability=stable

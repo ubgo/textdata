@@ -42,13 +42,13 @@ func TestOnceDroppedLines(t *testing.T) {
 		{
 			name: "indented export", src: "  export K=v # note\nL=1\n", key: "K", get: "v",
 			set:   "  export K=new # note\nL=1\n",
-			unset: "#   export K=v # note\nL=1\n",
+			unset: "  # export K=v # note\nL=1\n",
 			del:   "L=1\n",
 		},
 		{
 			name: "tab-indented export with a colon", src: "A=1\n\texport K: \"v w\"\n", key: "K", get: "v w",
 			set:   "A=1\n\texport K: new\n",
-			unset: "A=1\n# \texport K: \"v w\"\n",
+			unset: "A=1\n\t# export K: \"v w\"\n",
 			del:   "A=1\n",
 		},
 		{
@@ -66,7 +66,7 @@ func TestOnceDroppedLines(t *testing.T) {
 		{
 			name: "all three on one line", src: bomMark + "  export Ключ = v\nL=1\n", key: "Ключ", get: "v",
 			set:   bomMark + "  export Ключ = new\nL=1\n",
-			unset: bomMark + "#   export Ключ = v\nL=1\n",
+			unset: bomMark + "  # export Ключ = v\nL=1\n",
 			del:   bomMark + "L=1\n",
 		},
 	}
@@ -116,6 +116,9 @@ func TestOnceDroppedLines(t *testing.T) {
 				}
 				if !r.Restore(tt.key) {
 					t.Fatal("Restore after a reload found nothing")
+				}
+				if got := r.Render(); got != tt.src {
+					t.Errorf("Restore after a reload rendered %q, want %q", got, tt.src)
 				}
 				r.Set(tt.key, "again")
 				if got, ok := Parse(r.Render(), WithEscapes(m)).Get(tt.key); !ok || got != "again" {
