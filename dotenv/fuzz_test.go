@@ -220,6 +220,7 @@ func FuzzDisableEnableIsReversible(f *testing.F) {
 		"A=1\n", "  A  =  1  \n", "export A=1 # note\n", "A=\"one\ntwo\"\n",
 		"A=1\r\n", "A=\n", "A='lit'\n", "A=`tick`\n", "#A=1\n", "   #  A=1\n", "\ufeffA=1\n",
 		"  export A=1\n", "\ufeff\texport A: v\n", "\t A=1\n", " \t export A=1 # c\n",
+		"#     A=1\n", "    A=1\r\n", "\ufeff  A=1\n",
 	} {
 		f.Add(s)
 	}
@@ -249,6 +250,24 @@ func disableEnable(t *testing.T, m EscapeMode, src string) {
 	}
 	before := file.Render()
 	singleLine := len(file.entries[file.indexOfActive("A")].Raw) == 1
+
+	// A line commented out by v0.1.11 or earlier has the marker at column
+	// zero, after any byte order mark. Restoring it after a reload gives back
+	// the original bytes too, indentation included.
+	if singleLine {
+		legacy := file.Clone()
+		e := legacy.entries[legacy.indexOfActive("A")]
+		rest, hadBOM := strings.CutPrefix(e.Raw[0], utf8BOM)
+		e.Raw[0] = commentMarker + rest
+		if hadBOM {
+			e.Raw[0] = utf8BOM + e.Raw[0]
+		}
+		if re := Parse(legacy.Render(), WithEscapes(m)); re.Restore("A") {
+			if after := re.Render(); after != before {
+				t.Errorf("%v: legacy disable → reload → enable was lossy:\n before: %q\n  after: %q", m, before, after)
+			}
+		}
+	}
 
 	if !file.Unset("A", false) {
 		t.Fatalf("%v: Unset reported not found for an active key", m)

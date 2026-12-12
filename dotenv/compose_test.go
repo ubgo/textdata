@@ -342,11 +342,12 @@ func TestRestore(t *testing.T) {
 	})
 
 	t.Run("preserves the author's own marker spacing", func(t *testing.T) {
-		// "#K=v" must not come back as "K=v" with an invented space removed, nor
-		// "#  K=v" lose only one of its spaces.
+		// "#DB=1" must come back as "DB=1" with no space invented or removed.
+		// The marker is '#' and at most one space: further blanks are
+		// indentation, so "#  DB=1" comes back as " DB=1".
 		for _, tt := range []struct{ src, want string }{
 			{"#DB=1\n", "DB=1\n"},
-			{"#  DB=1\n", "DB=1\n"},
+			{"#  DB=1\n", " DB=1\n"},
 			{"   # DB=1\n", "   DB=1\n"},
 		} {
 			f := Parse(tt.src)

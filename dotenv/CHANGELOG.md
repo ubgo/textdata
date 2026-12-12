@@ -4,6 +4,18 @@ All notable changes to `github.com/ubgo/textdata/dotenv` are listed here. The fo
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-13
+
+### Fixed
+
+- `Restore` on a line commented out by v0.1.11 or earlier now keeps its indentation, in both modes. Those versions put the marker at column zero, so `    KEY=v` was saved as `#     KEY=v`, and a reload took every blank after the `#` as part of the marker: the line came back as `KEY=v`. The marker is now the `#` and at most one space after it; every other blank stays as the line's indentation, so that line comes back as `    KEY=v`. This covers spaces, tabs, mixed indentation, an indented `export` line, CRLF files and a first line after a byte order mark, and a `Set` after the `Restore` keeps the indentation too.
+- Behaviour change for hand-written comments with several blanks after the `#`: `#   KEY=v` now restores as `  KEY=v` (two spaces) instead of `KEY=v`. Leading blanks do not change how a pair reads in either mode, so the key and value are the same; only the restored line's bytes differ. `#KEY=v` and `# KEY=v` restore as before, and so does what v0.1.12 `Unset` writes (`    # KEY=v` restores as `    KEY=v`). Reading is unchanged: every line on disk reads as the same pair, comment or disabled pair as before.
+
+### Documentation
+
+- The Pitfall about lines commented out by older versions is gone from the editing guide; the README, the editing guide, `Restore`'s doc and the choosing guide say what `Restore` removes. `TestRestoreKeepsIndentAfterMarker` pins each case in both modes through `Restore`, a reload, `Set`, `SaveAs` and an `Unset`, reload and `Restore` cycle, and `FuzzDisableEnableIsReversible` also checks a line commented out the old way.
+- A full audit of the module README, the dotenv guides, the package doc and the exported doc comments against the code. Fixed: the `CommandRunner` row of the hook table said a runner error expands to `""` (it returns an `*expand.CommandError`, since 0.1.4); `GetExpanded`'s list of errors left out a failing `$(command)`; `WithStrictExpand` and the package doc's syntax list now say backticks are literal in the default mode only; the package doc lists backtick values and disabled pairs; the README's API table lists `WithStrictExpand`, `WithCommandContext`, `Update`, `ErrInvalidKey` and `ErrUnsupportedPlugin`; the saving guide says a refused edit stops every save; several links named the wrong guide step; the README named an old tag and an old feature count.
+
 ## [0.1.12] - 2026-12-13
 
 ### Fixed
@@ -64,6 +76,10 @@ A full audit of the package against its own docs, against compose-go v2.18.0 and
 ### Documentation
 
 - The escape tables in the README and the syntax guide, the package doc and the `EscapeMode` docs describe both modes as they behave, and list the three differences from Compose that remain outside quote decoding (a tab before `#`, a CR inside a multi-line quoted value, backtick quotes). `compose_escapes_test.go` pins every rule against the compose-go line or test it comes from.
+
+## [0.1.8] - 2026-11-25
+
+No change to the package: the code is that of 0.1.6, tagged again with the rest of the repository. There is no 0.1.7.
 
 ## [0.1.6] - 2026-11-18
 

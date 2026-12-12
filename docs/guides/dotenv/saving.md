@@ -290,6 +290,7 @@ The modes are Unix permission bits. More tested examples: `ExampleFile_Save`, `E
 
 ## Pitfalls
 
+- **A refused edit or option stops every save.** When `Set` or `Append` refused a key the file could not read back, `Save` and `SaveAs` write nothing and return `ErrInvalidKey`; a plugin `WithPlugin` refused on a `Parse`d file is reported the same way (`ErrUnsupportedPlugin`). Check the error from `Save`.
 - **A clone keeps the source's `Path`.** `Clone()` copies `Path`, so `clone.Save()` overwrites the file you cloned from. Use `SaveAs` for a clone.
 - **`SaveAs` onto an existing file keeps that file's mode, not yours.** Overwriting a `0644` file with `SaveAs` leaves it `0644` even if the source is `0600`. Tighten the destination yourself if it holds secrets.
 - **A read-only file is still replaced.** The save is a rename in the directory, so a `0400` file in a writable directory is overwritten (and keeps `0400`), as the example shows. File permissions do not protect a `.env` from `Save`; directory permissions do.

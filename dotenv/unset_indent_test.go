@@ -1,16 +1,16 @@
 package dotenv
 
 import (
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
 // TestUnsetKeepsIndentAcrossReload pins that an indented setting commented out
 // with Unset, saved, re-read and restored comes back with its indentation, in
-// both modes. Up to v0.1.11 Unset put the marker at column zero ("#   KEY=v"),
-// and a reload reads the blanks after a marker as part of the marker, so the
-// restored line lost its indentation. Each case also runs a Set after the
-// Restore, which must keep the indentation too.
+// both modes, and that Unset writes the marker after the indentation. Each
+// case also runs a Set after the Restore, which must keep the indentation too.
 func TestUnsetKeepsIndentAcrossReload(t *testing.T) {
 	tests := []struct {
 		name, src   string
@@ -112,5 +112,98 @@ func TestDisabledIndentedByHandRestores(t *testing.T) {
 				t.Errorf("rendered %q, want %q", got, want)
 			}
 		})
+	}
+}
+
+// TestRestoreKeepsIndentAfterMarker pins how Restore reads a commented-out
+// line already on disk: it removes the comment marker, the '#' and the one
+// space after it when there is one, and keeps every other blank as the line's
+// indentation. Up to v0.1.11 Unset wrote the marker at column zero, so
+// "    K=v" became "#     K=v"; a reload took all the blanks after '#' as the
+// marker and the restored line lost its indentation. Leading blanks never
+// change how a pair reads, so a hand-written "#   K=v" restoring as "  K=v"
+// is harmless. Each case runs in both modes, then Set, SaveAs and a reload,
+// and an Unset, reload and Restore cycle, which must give the same bytes.
+func TestRestoreKeepsIndentAfterMarker(t *testing.T) {
+	tests := []struct {
+		name, src, restored string
+		keys                []string // active keys after Restore
+	}{
+		// Lines v0.1.11 and earlier wrote for an indented setting.
+		{name: "legacy spaces", src: "A=1\n#     K=v\n", restored: "A=1\n    K=v\n", keys: []string{"A", "K"}},
+		{name: "legacy tabs", src: "# \t\tK=v\n", restored: "\t\tK=v\n", keys: []string{"K"}},
+		{name: "legacy mixed", src: "#  \t K=v # note\n", restored: " \t K=v # note\n", keys: []string{"K"}},
+		{name: "legacy export", src: "#   export K=v\n", restored: "  export K=v\n", keys: []string{"K"}},
+		{name: "legacy CRLF", src: "A=1\r\n#   K=v\r\n", restored: "A=1\r\n  K=v\r\n", keys: []string{"A", "K"}},
+		{name: "legacy after a byte order mark", src: bomMark + "#   K=v\nA=1\n", restored: bomMark + "  K=v\nA=1\n", keys: []string{"K", "A"}},
+		{name: "legacy export after a byte order mark", src: bomMark + "#  \texport K=v\n", restored: bomMark + " \texport K=v\n", keys: []string{"K"}},
+		// Lines written by hand.
+		{name: "hand, no space", src: "#K=v\n", restored: "K=v\n", keys: []string{"K"}},
+		{name: "hand, one space", src: "# K=v\n", restored: "K=v\n", keys: []string{"K"}},
+		{name: "hand, several spaces", src: "#   K=v\n", restored: "  K=v\n", keys: []string{"K"}},
+		{name: "hand, tab after the marker", src: "#\tK=v\n", restored: "\tK=v\n", keys: []string{"K"}},
+		{name: "hand, blanks on both sides", src: "  #  K=v\n", restored: "   K=v\n", keys: []string{"K"}},
+		// What Unset writes since v0.1.12 restores as before.
+		{name: "v0.1.12 format", src: "    # K=v\n", restored: "    K=v\n", keys: []string{"K"}},
+		{name: "v0.1.12 format after a byte order mark", src: bomMark + "\t# export K=v\n", restored: bomMark + "\texport K=v\n", keys: []string{"K"}},
+	}
+	for _, tt := range tests {
+		for _, m := range modes {
+			t.Run(tt.name+"/"+m.String(), func(t *testing.T) {
+				f := Parse(tt.src, WithEscapes(m))
+				if d := f.Disabled(); len(d) != 1 || d[0] != (Pair{Key: "K", Value: "v"}) {
+					t.Fatalf("Disabled() = %q, want one K=v", d)
+				}
+				if !f.Restore("K") {
+					t.Fatal("Restore found nothing")
+				}
+				if got := f.Render(); got != tt.restored {
+					t.Fatalf("after Restore rendered %q, want %q", got, tt.restored)
+				}
+				if got, _ := f.Get("K"); got != "v" {
+					t.Errorf("Get after Restore = %q, want %q", got, "v")
+				}
+
+				// The restored bytes read back as the same pairs.
+				re := Parse(f.Render(), WithEscapes(m))
+				if got := re.Keys(); !slices.Equal(got, tt.keys) {
+					t.Errorf("keys after a reload = %q, want %q", got, tt.keys)
+				}
+				if got, _ := re.Get("K"); got != "v" {
+					t.Errorf("Get after a reload = %q, want %q", got, "v")
+				}
+
+				// Set keeps the indentation, and Save writes what Render shows.
+				f.Set("K", "w")
+				afterSet := strings.Replace(tt.restored, "K=v", "K=w", 1)
+				if got := f.Render(); got != afterSet {
+					t.Errorf("after Set rendered %q, want %q", got, afterSet)
+				}
+				path := filepath.Join(t.TempDir(), ".env")
+				if err := f.SaveAs(path); err != nil {
+					t.Fatalf("SaveAs: %v", err)
+				}
+				saved, err := Open(path, WithEscapes(m))
+				if err != nil {
+					t.Fatalf("Open: %v", err)
+				}
+				if got := saved.Render(); got != afterSet {
+					t.Errorf("saved file reads back as %q, want %q", got, afterSet)
+				}
+				if got, _ := saved.Get("K"); got != "w" {
+					t.Errorf("Get after Save = %q, want %q", got, "w")
+				}
+
+				// Unset, reload, Restore returns the same bytes.
+				saved.Unset("K", false)
+				again := Parse(saved.Render(), WithEscapes(m))
+				if !again.Restore("K") {
+					t.Fatalf("Restore after Unset and a reload found nothing in %q", saved.Render())
+				}
+				if got := again.Render(); got != afterSet {
+					t.Errorf("Unset, reload, Restore rendered %q, want %q", got, afterSet)
+				}
+			})
+		}
 	}
 }

@@ -7,11 +7,11 @@ Read them in this order the first time:
 | Guide | What you learn | Example |
 |---|---|---|
 | [reading.md](reading.md) | `Read`, `Open`, `Parse`, `ParseReader`; `Get`, `Has`, `Count`, `Keys`, `Pairs`, `Map`; `Existed`, `Mode`, `Path` | [`reading`](../../../examples/dotenv/reading/) |
-| [syntax.md](syntax.md) | quoting, multi-line values, comments, `:` delimiter, key names, duplicates, `encrypted:` values, escape modes | [`syntax`](../../../examples/dotenv/syntax/) |
+| [syntax.md](syntax.md) | quoting, multi-line values, comments, `:` delimiter, key names, duplicates, `encrypted:` values, escape modes and the line grammar of each | [`syntax`](../../../examples/dotenv/syntax/) |
 | [entries.md](entries.md) | the `Entry` type, the six `Kind`s, walking `Entries()` | [`entries`](../../../examples/dotenv/entries/) |
-| [expansion.md](expansion.md) | `GetExpanded`, `ExpandedMap`, the `${…}` operators, `$$`, self-references, `RequiredError`, `$(command)` | [`expansion`](../../../examples/dotenv/expansion/) |
-| [editing.md](editing.md) | `Set`, `SetAfter`, `SetBefore`, `Unset`, `Restore`, `Disabled`, `Inherited`, constructors, `Append`, `Insert*`, `Clone` | [`editing`](../../../examples/dotenv/editing/), [`clone-env`](../../../examples/dotenv/clone-env/) |
-| [saving.md](saving.md) | `Save`, `SaveAs`, modes, line endings, symlinks | [`saving`](../../../examples/dotenv/saving/) |
+| [expansion.md](expansion.md) | `GetExpanded`, `ExpandedMap`, the `${…}` operators, `$$`, self-references, `RequiredError`, `$(command)`, `WithStrictExpand` | [`expansion`](../../../examples/dotenv/expansion/) |
+| [editing.md](editing.md) | `Set`, `SetAfter`, `SetBefore`, `ErrInvalidKey`, `Unset`, `Restore`, `Disabled`, `Inherited`, constructors, `Append`, `Insert*`, `Clone` | [`editing`](../../../examples/dotenv/editing/), [`clone-env`](../../../examples/dotenv/clone-env/) |
+| [saving.md](saving.md) | `Save`, `SaveAs`, modes, line endings, symlinks, `Update` | [`saving`](../../../examples/dotenv/saving/) |
 | [plugins.md](plugins.md) | the seven hooks, function options, `${scheme:ref}` resolvers, writing a plugin type, ordering, the firewall | [`plugin-hooks`](../../../examples/dotenv/plugin-hooks/), [`write-a-plugin`](../../../examples/dotenv/write-a-plugin/) |
 | [typed-config.md](typed-config.md) | binding the expanded strings to a typed struct | [`typed-config`](../../../examples/dotenv/typed-config/) |
 

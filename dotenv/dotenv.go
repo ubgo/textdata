@@ -25,10 +25,14 @@
 //	KEY="quoted value"        double quotes; backslash escapes decoded
 //	                          (§ escape policy), then interpolated
 //	KEY='literal value'       single quotes; never interpolated
+//	KEY=`literal value`       backticks, default mode only: literal like single
+//	                          quotes (under EscapeCompose a backtick is text)
 //	KEY="line one            a quoted value whose quote does not close keeps
 //	line two"                 going, and the whole block is one logical entry
 //	KEY=value # note          an inline comment, preserved on edit
 //	# a comment               kept verbatim
+//	# KEY=value               a disabled pair: inactive, listed by Disabled,
+//	                          turned back on by Restore
 //	<blank>                   kept verbatim
 //
 // # Escape policy
@@ -235,9 +239,11 @@ type Entry struct {
 	// exactly when the value is edited.
 	inlineComment string
 
-	// commentPrefix is the exact leading text up to and including the comment
-	// marker, for a KindDisabledPair — "# ", "#", "   #  ". Retained so Restore
-	// removes precisely what was added and nothing else.
+	// commentPrefix is the comment marker of a KindDisabledPair: "#" plus the
+	// one space after it when there is one, so "# " or "#". Indentation before
+	// it and any further blanks after it are not part of the marker. Retained
+	// so Restore removes precisely the marker and keeps the line's
+	// indentation.
 	commentPrefix string
 
 	// attached reports whether this entry belongs to a File and already holds
@@ -534,9 +540,12 @@ var rename = os.Rename
 // within a directory is atomic, so a reader never observes a half-written
 // credentials file, and a crash mid-save leaves the original intact.
 //
-// The explicit chmod is required because os.WriteFile's mode argument is
+// The explicit chmod is required because the mode a file is created with is
 // filtered by the process umask, so it cannot be relied on to reproduce the
 // original permissions.
+//
+// Save writes nothing and returns an error when an option was refused (see
+// WithPlugin) or an edit was refused (ErrInvalidKey), or when Path is empty.
 func (f *File) Save() error {
 	if f.opts.err != nil {
 		return f.opts.err

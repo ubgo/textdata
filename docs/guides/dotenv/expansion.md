@@ -16,7 +16,7 @@ Every snippet is a function from the runnable example [`examples/dotenv/expansio
 
 ## Step 1 — Get the raw or the expanded value
 
-`GetExpanded(key)` returns `(value, ok, err)`. `ok` is false only when the key has no active pair. `err` is non-nil only for an unsatisfied `${VAR:?msg}` or `${VAR?msg}` ([Step 6](#step-6--fail-loudly-with-requirederror)), or when an installed lookup, resolver or value transformer fails. A plain reference to a key that does not exist is `""`, never an error, unless you pass `WithStrictExpand()` ([Step 8](#step-8--refuse-unresolved-references-with-withstrictexpand)).
+`GetExpanded(key)` returns `(value, ok, err)`. `ok` is false only when the key has no active pair. `err` is non-nil only for an unsatisfied `${VAR:?msg}` or `${VAR?msg}` ([Step 6](#step-6--fail-loudly-with-requirederror)), a `$(command)` that fails ([Step 7](#step-7--run-commands-opt-in)), an installed lookup, resolver or value transformer that fails, or a plugin `WithPlugin` refused (`ErrUnsupportedPlugin`). A plain reference to a key that does not exist is `""`, never an error, unless you pass `WithStrictExpand()` ([Step 8](#step-8--refuse-unresolved-references-with-withstrictexpand)).
 
 Both forms work: `${NAME}` and `$NAME`. Use braces when a name is followed by more name characters (`${HOST}_backup`), or when you need an operator. Order in the file does not matter: a reference can point at a key defined further down.
 
@@ -234,7 +234,7 @@ The default runner picks the shell for the OS: `sh -c` on Linux, macOS and other
 
 A command can hang: a password manager waiting for a GUI unlock, a network tool with no timeout. [`WithCommandContext(ctx)`](ds:block?id=withcommandcontext-v6889xsb) bounds the default runner: pass `context.WithTimeout(ctx, 5*time.Second)` and a command still running when it ends is killed, and `GetExpanded` returns an `*expand.CommandError` wrapping `shell.ErrTimeout`. Without it, a command may run as long as it likes.
 
-The command text is expanded first, so `$(${GIT} rev-parse --short HEAD)` reaches the runner as `git rev-parse --short HEAD`. A command that fails, exits non-zero or is refused by your runner makes `GetExpanded` and `ExpandedMap` return an `*expand.CommandError` naming the command (it unwraps to the runner's error), so a failed command never reads as an empty value (`WHO` below). Single-quoted and backtick values never run commands. Options apply in order, so a later `WithCommandSubstitution(false)` switches substitution back off, even after `WithCommandRunner`.
+The command text is expanded first, so `$(${GIT} rev-parse --short HEAD)` reaches the runner as `git rev-parse --short HEAD`. A command that fails, exits non-zero or is refused by your runner makes `GetExpanded` and `ExpandedMap` return an `*expand.CommandError` naming the command (it unwraps to the runner's error), so a failed command never reads as an empty value (`WHO` below). Single-quoted values, and backtick values in the default mode, never run commands. Options apply in order, so a later `WithCommandSubstitution(false)` switches substitution back off, even after `WithCommandRunner`.
 
 <!-- ds:block id=commands-w5pk9d3r -->
 **commands** · [`examples/dotenv/expansion/main.go:197-229`](../../../examples/dotenv/expansion/main.go#L197-L229)

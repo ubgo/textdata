@@ -57,7 +57,7 @@ What each kind is for:
 | Field | Type | Holds |
 |---|---|---|
 | `Kind` | `Kind` | which of the six kinds this is |
-| `Raw` | `[]string` | the exact physical lines, without line terminators (a CRLF file keeps its `\r`); one element per line, several for a multi-line value |
+| `Raw` | `[]string` | the exact physical lines, without line terminators (a CRLF file keeps its `\r`, and the first line keeps a byte order mark); one element per line, several for a multi-line value |
 | `Key` | `string` | the variable name, for `KindPair`, `KindDisabledPair` and `KindInherited`; empty otherwise |
 | `Value` | `string` | the decoded value, for `KindPair` and `KindDisabledPair`: quotes stripped, escapes interpreted, lines of a multi-line value joined with `\n`; empty otherwise |
 

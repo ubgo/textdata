@@ -1,0 +1,30 @@
+{
+  "_hlc": "2026-12-12T20:37:09.659Z/0000/act_37d8d9abb963780c89ba8b10c771b437",
+  "_o": {
+    "cmd": "decision add",
+    "git": {
+      "branch": "dotenv-restore-indent",
+      "commit": "a0bcaa9b99e8dcf2eb8e2a393006d0a80c00398d",
+      "state": "branch"
+    },
+    "project": "prj_01a1bb14e8b671d8b096f2815781e6ef",
+    "store": "repo"
+  },
+  "_table": "decisions",
+  "_v": 2,
+  "_w": {
+    "v": "0.1.92"
+  },
+  "body": "dotenv Unset puts the comment marker after the first line's indentation (\"  KEY=v\" becomes \"  # KEY=v\"). Since dotenv/v0.1.13 the reader treats the marker as '#' plus at most one following space; every other blank, before the '#' or after the marker, is the line's indentation and part of the pair's prefix. So \"#     KEY=v\" (what v0.1.11 and earlier wrote for \"    KEY=v\") restores as \"    KEY=v\", and a hand-written \"#   KEY=v\" restores as \"  KEY=v\". Why: legacy files lost their indentation on Restore after a reload. Checked: leading blanks never change how a pair reads in either mode (default pairRe and the Compose grammar both skip them), Get/Value are unchanged, Entry.Raw and Save keep the bytes, and Set rewrites the prefix with the indentation; classification of every line on disk is unchanged. Pinned by TestRestoreKeepsIndentAfterMarker and FuzzDisableEnableIsReversible (legacy marker case). Replaces the v0.1.12 decision that left the reader as it was.",
+  "created_at": "2026-12-12T20:37:09.659000000Z",
+  "created_by": "act_37d8d9abb963780c89ba8b10c771b437",
+  "created_by_actor_id": "act_37d8d9abb963780c89ba8b10c771b437",
+  "id": "dec_01a26bf94b4e7334afbd9e0d9b52bfee",
+  "project_id": "prj_01a1bb14e8b671d8b096f2815781e6ef",
+  "source_kind": "manual",
+  "status": "accepted",
+  "title": "dotenv Restore removes only '#' and one space; other blanks are indentation",
+  "trust_score": 0.5,
+  "updated_at": "2026-12-12T20:37:09.659000000Z",
+  "updated_by": "act_37d8d9abb963780c89ba8b10c771b437"
+}

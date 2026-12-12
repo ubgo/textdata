@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=textdata commit=b40dd8c scanned_at=2026-12-12T19:09:43Z
+# docsync refs format=2 extract=6 repo=textdata commit=a0bcaa9 scanned_at=2026-12-12T20:35:54Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 writenew-wxy7xh4t	textdata	docs/guides/base/atomicfile.md	31	block	block		68befeccd74cdd1c7f90d30f83412eb20a4354fee3677faeedc51200d947e6fb			id=writenew-wxy7xh4t
 keepmode-6ehrb3xd	textdata	docs/guides/base/atomicfile.md	49	block	block		049c69344cc01ff1445e306de8c6be9126f6eef5f3a5713cfa937c43bbd0d40b			id=keepmode-6ehrb3xd

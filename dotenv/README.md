@@ -18,7 +18,7 @@ go install github.com/ubgo/textdata/dotenv/cli/cmd/dotenvctl@latest    # the CLI
 go install github.com/ubgo/textdata/cmd/textdatactl@latest             # or the umbrella CLI: textdatactl dotenv …
 ```
 
-Status: released; the current tag is `dotenv/v0.1.11`.
+Status: released; the current tag is `dotenv/v0.1.13`.
 
 **Quickstart** — open a file, read a value raw and expanded, change another, save. The comment and the reference survive byte for byte:
 
@@ -86,7 +86,7 @@ func Example_quickstart() {
 
 ![textdata architecture: users, the CLI layer, the dotenv and jsonc formats, the base packages and files on disk](../docs/assets/architecture.svg)
 
-**Learn it:** [the learning path](../docs/README.md#learning-path) takes you in 14 steps from first use to a full production setup · [Choosing guides](../docs/choosing/README.md) answer "which call, option or backend do I need?" · [the feature index](../docs/reference/features.md) lists all 136 textdata features with their guide and runnable example.
+**Learn it:** [the learning path](../docs/README.md#learning-path) takes you in 14 steps from first use to a full production setup · [Choosing guides](../docs/choosing/README.md) answer "which call, option or backend do I need?" · [the feature index](../docs/reference/features.md) lists every textdata feature with its guide and runnable example.
 
 **Two ways in:**
 
@@ -400,7 +400,7 @@ Disabled entries stay **inactive** — `Get`, `Has`, `Count`, `Map`, and `Keys` 
 
 ### Turning one back on
 
-`f.Unset("DB_USER", false)` comments a setting out; `f.Restore("DB_USER")` turns it back on ([`ExampleFile_Restore`](example_edit_test.go)). `Restore` removes the exact marker recorded for that entry, so `#DB_USER=admin` comes back without inventing a space, and an indented `   # DB_USER=admin` keeps its indentation. `Unset` puts the marker after the indentation (`  KEY=v` becomes `  # KEY=v`), so the indentation also comes back after `Save` and a reload. Disable followed by restore returns the file to its **original bytes** — a fuzz property, not just a test case.
+`f.Unset("DB_USER", false)` comments a setting out; `f.Restore("DB_USER")` turns it back on ([`ExampleFile_Restore`](example_edit_test.go)). `Restore` removes only the comment marker, the `#` and the one space after it when there is one, so `#DB_USER=admin` comes back without inventing a space, and every other blank stays as indentation: `   # DB_USER=admin` and `#    DB_USER=admin` both come back as `   DB_USER=admin`. `Unset` puts the marker after the indentation (`  KEY=v` becomes `  # KEY=v`), so the indentation comes back after `Save` and a reload; a line commented out by v0.1.11 or earlier, which put the marker at column zero (`#   KEY=v`), comes back indented too. Disable followed by restore returns the file to its **original bytes** — a fuzz property, not just a test case.
 
 Two limits, both pinned by tests:
 
@@ -448,7 +448,7 @@ func Example_inheritedDeclarations() {
 }
 ```
 
-The same layering the package prescribes for loading in general: the file describes, the application decides. Full guide: [Editing, step 6](../docs/guides/dotenv/editing.md#step-4--handle-inherited-declarations).
+The same layering the package prescribes for loading in general: the file describes, the application decides. Full guide: [Editing, step 4](../docs/guides/dotenv/editing.md#step-4--handle-inherited-declarations).
 
 ## Cloning between environments
 
@@ -545,7 +545,7 @@ Sometimes you *want* a value pinned so it stops following its source — a secre
 
 **Permissions on `SaveAs`:** an existing destination keeps its own mode; a new one gets the source file's. Overwriting must never widen a file somebody deliberately locked down, nor loosen one about to hold secrets.
 
-Full guide: [Editing, step 9 — Clone](../docs/guides/dotenv/editing.md#step-7--derive-another-environment-with-clone) · [Saving, step 4 — SaveAs](../docs/guides/dotenv/saving.md#step-4--write-a-copy-with-saveas).
+Full guide: [Editing, step 7 — Clone](../docs/guides/dotenv/editing.md#step-7--derive-another-environment-with-clone) · [Saving, step 4 — SaveAs](../docs/guides/dotenv/saving.md#step-4--write-a-copy-with-saveas).
 
 ## Plugins
 
@@ -561,7 +561,7 @@ You install one with `dotenv.Open(path, dotenv.WithPlugin(p))` (or the same opti
 | `Lookuper` | a `${VAR}` the file does not define | **first non-miss wins** | yes | no |
 | `Resolver` | a `${scheme:ref}` whose scheme the plugin owns (`${gopass:personal/db}`) | **first owner of the scheme wins** | yes | no |
 | `ValueTransformer` | after a value is expanded | **chained**, each sees the last output | yes | no |
-| `CommandRunner` | a `$(cmd)` | **last installed wins** — a replacement, not a chain | no — a runner error expands to `""`, as a shell does | no |
+| `CommandRunner` | a `$(cmd)` | **last installed wins** — a replacement, not a chain | yes — a runner error makes the read return an `*expand.CommandError` naming the command | no |
 | `ExpandObserver` | every reference resolution | all, install order | no | no |
 | `SaveGuard` | before `Save` / `SaveAs` writes | all; **first error aborts** | yes | veto only |
 
@@ -810,16 +810,16 @@ Applied to unquoted and double-quoted values only. Covers the full [Docker Compo
 | Nesting | `${VAR:-${FOO:-default}}` | ✅ |
 | Chained / recursive | `C=${B}` where `B=${A}` | ✅ |
 | Cycles terminate: the re-entering reference sees only the lines above it, then the Lookuper, else `""` | `A=a${B}`, `B=b${A}` → `A` is `ab`, `B` is `ba` | ✅ — Compose gives `ba` too, and `a` for `A` because it never reads ahead |
-| Unresolved → `""`, not an error | `${NOPE}` | ✅ |
+| Unresolved → `""`, not an error | `${NOPE}` | ✅ — unless [`WithStrictExpand`](#variable-expansion) is on |
 | **Single quotes suppress it** when you read that key | `B='${A}'` → `${A}` | ✅ — but see the note below the table |
 | **Backticks suppress it** | ``B=`${A}` `` → `${A}` | ✅ — default mode only; under `EscapeCompose` a backtick is plain text and is interpolated, as in Compose |
 | `${VAR/foo/bar}` shell-style edits | — | ❌ not supported by Compose either |
 
-A single-quoted value (and a backtick one in the default mode) is literal everywhere, including when another value references it: with `B='${A}'` and `C=${B}`, `C` is the text `${A}` ([expansion guide, step 6](../docs/guides/dotenv/expansion.md#step-5--know-which-names-a-reference-can-reach)).
+A single-quoted value (and a backtick one in the default mode) is literal everywhere, including when another value references it: with `B='${A}'` and `C=${B}`, `C` is the text `${A}` ([expansion guide, step 5](../docs/guides/dotenv/expansion.md#step-5--know-which-names-a-reference-can-reach)).
 
 A key that refers to itself sees the definition above it, as in Docker Compose: `A=1` then `A=${A}2` gives `12`, and `ZONE=${ZONE:-x}` with no earlier `ZONE` asks your Lookuper, then gives `x` ([expansion guide, step 4](../docs/guides/dotenv/expansion.md#step-4--nest-chain-and-extend-a-value)).
 
-The two `?` forms exist to fail loudly, so they are the only ones that produce an error, a `*RequiredError` you match with `errors.As`:
+The two `?` forms exist to fail loudly, so they are the only `${…}` forms that produce an error, a `*RequiredError` you match with `errors.As` (a failing `$(command)`, a failing plugin and `WithStrictExpand` produce errors of their own):
 
 <!-- snippet: dotenv/example_expand_test.go#exp_RequiredError -->
 ```go
@@ -902,7 +902,7 @@ func ExampleWithCommandSubstitution_off() {
 }
 ```
 
-A command that fails, exits non-zero or is refused by your runner makes `GetExpanded` and `ExpandedMap` return an `*expand.CommandError` naming the command (it unwraps to the runner's error), so a failed secret lookup never reads as an empty value. [`ExampleWithCommandRunner_allowList`](example_expand_test.go) shows an allow-listed runner; the [expansion guide, step 9](../docs/guides/dotenv/expansion.md#step-7--run-commands-opt-in) covers the risk in full.
+A command that fails, exits non-zero or is refused by your runner makes `GetExpanded` and `ExpandedMap` return an `*expand.CommandError` naming the command (it unwraps to the runner's error), so a failed secret lookup never reads as an empty value. [`ExampleWithCommandRunner_allowList`](example_expand_test.go) shows an allow-listed runner; the [expansion guide, step 7](../docs/guides/dotenv/expansion.md#step-7--run-commands-opt-in) covers the risk in full.
 
 ### Other
 
@@ -955,7 +955,7 @@ func Example_expansion() {
 
 Single-quoted values, and backtick values in the default mode, are not interpolated — `SECRET='${A}'` means the literal text `${A}`, whether you read `SECRET` directly or through another value that references it. Expanding it would silently replace a value the author explicitly marked as literal.
 
-Expansion is depth-bounded, so a reference cycle terminates instead of hanging the caller.
+A reference cycle is cut by name and nesting depth is bounded, so expansion always terminates instead of hanging the caller.
 
 An unresolved reference reads as `""`, as in Compose. [`WithStrictExpand()`](ds:block?id=withstrictexpand-at8hy283) makes it an error instead: an unset name (`*expand.UnsetError`), a `${scheme:ref}` no resolver claims (`*expand.UnknownSchemeError`) and a `$(cmd)` with substitution off (`*expand.CommandOffError`), each wrapped in a `*pos.Error` at the value's `file:line:col` and matching `expand.ErrStrict`. Defaults and `${VAR:?msg}` behave as before.
 
@@ -973,7 +973,7 @@ Full guide: [Variable expansion](../docs/guides/dotenv/expansion.md). Not sure w
 
 The mechanics are the shared textdata [`atomicfile`](../README.md#atomicfile) package. A rename within a directory is atomic, so a reader never observes a half-written credentials file, and a crash mid-save leaves the original intact. A failed save removes the temp file rather than leaving it beside the real one.
 
-Existing file modes are preserved; new files are created `0600`. The explicit `chmod` is necessary because `os.WriteFile`'s mode argument is filtered by the process umask, so it cannot be relied on to reproduce the original permissions.
+Existing file modes are preserved; new files are created `0600`. The explicit `chmod` is necessary because the mode a file is created with is filtered by the process umask, so it cannot be relied on to reproduce the original permissions.
 
 Several processes writing one file each save atomically, but the later save would write back a copy read before the earlier one landed. [`dotenv.Update(ctx, path, fn)`](ds:block?id=update-yzkcq24k) holds a cross-process lock ([`atomicfile.Lock`](../README.md#atomicfile)) across open, edit and save, so every edit survives; it writes only when `fn` changed something and returns `fn`'s error untouched.
 
@@ -1017,7 +1017,10 @@ Every symbol below, with the guide section and runnable example for each, is in 
 | `NewPair` / `NewComment` / `NewBlank` | build entries to place |
 | `f.Unset` / `Restore` / `Disabled` | turn settings off and on |
 | `f.Inherited` | names declared as inherited from the environment (never resolved here) |
-| `WithEscapes` / `WithCommandSubstitution` | dialect options |
+| `WithEscapes` (`EscapeExtended`, `EscapeCompose`) | escape mode and line grammar |
+| `WithCommandSubstitution` / `WithCommandContext` | turn `$(cmd)` on / bound how long it runs |
+| `WithStrictExpand` | make unresolved references errors |
+| `Update(ctx, path, fn)` | read-modify-write under a cross-process lock |
 | `WithPlugin` | install a plugin |
 | `WithLookup` / `WithValueTransform` / `WithSaveGuard` / `WithCommandRunner` | single-function hooks |
 | `f.Plugins` | what each installed plugin was detected as |
@@ -1028,7 +1031,7 @@ Every symbol below, with the guide section and runnable example for each, is in 
 | `f.Clone` | independent deep copy |
 | `f.Entries` | every entry, including comments and blanks |
 | `f.Existed` / `Mode` / `Path` | file facts |
-| `Kind` (6 kinds), `Entry`, `Pair`, `RequiredError`, `ErrAnchorNotFound` | types and errors |
+| `Kind` (6 kinds), `Entry`, `Pair`, `RequiredError`, `ErrAnchorNotFound`, `ErrInvalidKey`, `ErrUnsupportedPlugin` | types and errors |
 
 ## Testing
 
@@ -1065,7 +1068,7 @@ task fuzz:list                              # what is available
 
 ### Bugs the property tests found
 
-Worth stating because all three passed 100% line coverage — coverage proves every line *ran*, not that it was *right*.
+Worth stating because each passed 100% line coverage — coverage proves every line *ran*, not that it was *right*.
 
 1. **Backtick values were corrupted.** Adding backtick quoting to the parser did not teach the renderer about it, so `Set(k, "`x`")` wrote a bare value that parsed back as `x`. Caught by `FuzzSetRoundTrip`.
 2. **Mixed line endings were normalised.** A single whole-file CRLF flag turned `"\r\n\n"` into `"\r\n\r\n"`. Terminators are now preserved per line. Caught by `FuzzParseRender`.
@@ -1075,7 +1078,7 @@ Worth stating because all three passed 100% line coverage — coverage proves ev
 
 Two further properties surfaced **hazards rather than bugs**, both now pinned by their own tests: appending after an unterminated quote, and `Restore` picking the last of several disabled entries. Neither is fixable — the first is a malformed source, the second is the "last wins" rule this package applies everywhere — so they are documented instead of papered over.
 
-Both failing inputs are checked in under `testdata/fuzz/`, so they run on every `go test` forever.
+The failing inputs the fuzzer found are checked in under `testdata/fuzz/`, so they run on every `go test` forever.
 
 ## FAQ
 
@@ -1083,7 +1086,7 @@ Both failing inputs are checked in under `testdata/fuzz/`, so they run on every 
 
 **Will editing a file destroy my comments and formatting?** No — that is the whole point. Parse → render with no changes is byte-identical, and `Set` touches only the entry you name. Both invariants are pinned by fuzz tests, not just claimed.
 
-**Is it compatible with Docker Compose `.env` files?** Yes — the full Compose interpolation spec (`${VAR:-default}`, `${VAR:?err}`, nesting, `$$`), Compose's key charset, the `:` delimiter, and name-only inherited declarations. Every rule is asserted in `conformance_test.go`; use `WithEscapes(EscapeCompose)` to decode quoted values exactly as Compose does (`\n`, `\$`, octal, `\'`). The few differences that remain are listed under [Escape sequences](#escape-sequences).
+**Is it compatible with Docker Compose `.env` files?** Yes — the full Compose interpolation spec (`${VAR:-default}`, `${VAR:?err}`, nesting, `$$`), Compose's key charset, the `:` delimiter, and name-only inherited declarations. Every rule is asserted in `conformance_test.go`; use `WithEscapes(EscapeCompose)` to read quoted values and lines exactly as Compose does (`\n`, `\$`, octal, `\'`, where an inline comment starts, backticks as text). The few differences that remain on purpose are listed under [Line grammar by mode](#line-grammar-by-mode).
 
 **Does the library have dependencies?** No third-party ones: the standard library plus the textdata base module (`github.com/ubgo/textdata`), which is itself stdlib-only. The CLI is a separate Go module, so cobra never enters the library's dependency graph.
 

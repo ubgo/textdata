@@ -261,23 +261,28 @@ func (f *File) parse(content string) {
 // Restore a Set rewrites the line with the mark still first.
 func (f *File) parseComment(line, raw, bom string, g *grammar) *Entry {
 	marker := strings.Index(line, "#")
-	body := line[marker+1:]
 
-	// The recorded prefix starts AT the marker, not at the start of the line:
-	// Restore must remove the comment marker and the spaces that follow it,
-	// while leaving any indentation the line already had. Stripping from column
-	// zero would silently re-align an indented setting.
-	spaces := len(body) - len(strings.TrimLeft(body, " \t"))
-	prefix := line[marker : marker+1+spaces]
-	body = body[spaces:]
+	// The comment marker is the '#' and at most one space after it: exactly
+	// what Unset writes. Restore removes that and nothing else. Every other
+	// blank, before the '#' or after the marker, is indentation the line
+	// keeps, so "    # KEY=v" (what Unset writes since v0.1.12) and
+	// "#     KEY=v" (what v0.1.11 and earlier wrote for "    KEY=v") both
+	// restore with four spaces. Leading blanks never change how a pair line
+	// reads, in either grammar, so keeping them is harmless.
+	prefix := "#"
+	if strings.HasPrefix(line[marker+1:], " ") {
+		prefix = "# "
+	}
+	body := line[marker+len(prefix):]
 
 	m := g.pair.FindStringSubmatch(body)
 	if m == nil || !valueEndsOnThisLine(m[3], f.opts.escapes) || colonProse(m[1], m[3]) {
 		return &Entry{Kind: KindComment, Raw: []string{raw}, attached: true}
 	}
 
-	// The indentation before the marker belongs to the setting's prefix:
-	// after Restore the line keeps it, and a Set must write it back.
+	// The indentation before the marker and the blanks after it belong to the
+	// setting's prefix (m[1] starts with the latter): after Restore the line
+	// keeps them, and a Set must write them back.
 	e := &Entry{
 		Kind:          KindDisabledPair,
 		Key:           m[2],

@@ -215,7 +215,8 @@ func (o *options) pluginInfo() []PluginInfo {
 // Option customises parsing and expansion.
 type Option func(*options)
 
-// WithEscapes selects the escape-sequence dialect. Defaults to EscapeExtended.
+// WithEscapes selects the escape mode: how quoted values are decoded and, for
+// EscapeCompose, Compose's line grammar. Defaults to EscapeExtended.
 func WithEscapes(m EscapeMode) Option {
 	return func(o *options) { o.escapes = m }
 }
@@ -285,8 +286,8 @@ func (o *options) command() func(string) (string, error) {
 // The error is a *pos.Error naming the file and the line:col where the
 // entry's value starts, wrapping the typed error (variable name and byte
 // offset inside the decoded value, never a value); every one matches
-// expand.ErrStrict. Single-quoted and backtick values are literal and never
-// expanded, so they never fail. Off by default.
+// expand.ErrStrict. Single-quoted values, and in the default mode backtick
+// values, are literal and never expanded, so they never fail. Off by default.
 // ds:def id=withstrictexpand-at8hy283 owner=@maintainers stability=stable
 func WithStrictExpand() Option {
 	return func(o *options) { o.strictExpand = true }

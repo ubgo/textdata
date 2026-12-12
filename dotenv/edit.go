@@ -575,9 +575,11 @@ func (f *File) Inherited() []string {
 // Restore re-activates the last disabled entry for key, reporting whether one
 // was found. It is the inverse of Unset with del=false.
 //
-// The exact comment marker recorded when the entry was disabled is removed, so a
-// line the author wrote as "#DB_USER=admin" comes back without inventing a space
-// that was never there.
+// Only the comment marker is removed: the '#' and the one space after it, when
+// there is one. A line the author wrote as "#DB_USER=admin" comes back without
+// inventing a space that was never there, and every other blank stays as the
+// line's indentation: "  # KEY=v" (what Unset writes) and "#   KEY=v" (what
+// v0.1.11 and earlier wrote for "  KEY=v") both come back as "  KEY=v".
 //
 // A commented-out MULTI-LINE value cannot be restored from a re-read file: each
 // of its lines parses as a separate comment, so only the first is recognised as
@@ -632,10 +634,9 @@ func (f *File) Unset(key string, del bool) (found bool) {
 				bom, line = utf8BOM, rest
 			}
 			// On the first line the marker goes after the indentation, not
-			// at column zero: a reload reads the blanks after a marker as
-			// part of the marker, so "#   KEY=v" would restore as "KEY=v".
-			// Continuation lines of a multi-line value are value text, so
-			// they keep the marker at column zero.
+			// at column zero, so the line reads as indented while it is
+			// commented out too. Continuation lines of a multi-line value
+			// are value text, so they keep the marker at column zero.
 			indent := ""
 			if j == 0 {
 				indent = line[:len(line)-len(strings.TrimLeftFunc(line, unicode.IsSpace))]

@@ -28,7 +28,7 @@ type Config struct {
 
 ## Step 1 — Get the expanded values
 
-Bind the **expanded** values, so `${DOMAIN}` references, defaults and plugins have already been applied. From a path, `dotenv.Read(path)` returns them as a `map[string]string`. From a `*File` you already hold (from `Open` or `Parse`), call `f.ExpandedMap()`. Both return an error for an unsatisfied `${VAR:?message}` or a failing plugin; check it before binding. That is how a file can mark a value required on its own, before any binder runs.
+Bind the **expanded** values, so `${DOMAIN}` references, defaults and plugins have already been applied. From a path, `dotenv.Read(path)` returns them as a `map[string]string`. From a `*File` you already hold (from `Open` or `Parse`), call `f.ExpandedMap()`. Both return an error for an unsatisfied `${VAR:?message}`, a failing `$(command)` or a failing plugin; check it before binding. That is how a file can mark a value required on its own, before any binder runs.
 
 Pass the same options you would anywhere else: `dotenv.Read(".env", dotenv.WithLookup(os.LookupEnv))` lets the file reference process environment variables ([plugins.md](plugins.md#step-1--install-one-function-hooks)).
 

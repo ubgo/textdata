@@ -106,7 +106,7 @@ Packages are Go import paths under `github.com/ubgo/textdata/`. Most features ar
 
 | Feature | Package | Guide | Example |
 |---|---|---|---|
-| Set a value in place or append (`Set`) | `dotenv` | [dotenv/editing § Step 1](../guides/dotenv/editing.md#step-1--change-or-add-a-value-with-set) | [`examples/dotenv/editing`](../../examples/dotenv/editing) |
+| Set a value in place or append (`Set`, `ErrInvalidKey`) | `dotenv` | [dotenv/editing § Step 1](../guides/dotenv/editing.md#step-1--change-or-add-a-value-with-set) | [`examples/dotenv/editing`](../../examples/dotenv/editing) |
 | Place a new key next to an anchor (`SetAfter`, `SetBefore`, `ErrAnchorNotFound`) | `dotenv` | [dotenv/editing § Step 2](../guides/dotenv/editing.md#step-2--place-a-new-key-next-to-a-related-one) | [`examples/dotenv/editing`](../../examples/dotenv/editing) |
 | Comment out or delete a key (`Unset`) | `dotenv` | [dotenv/editing § Step 3](../guides/dotenv/editing.md#step-3--turn-a-setting-off-and-back-on) | [`examples/dotenv/editing`](../../examples/dotenv/editing) |
 | Turn a disabled setting back on (`Restore`) | `dotenv` | [dotenv/editing § Step 3](../guides/dotenv/editing.md#step-3--turn-a-setting-off-and-back-on) | [`examples/dotenv/editing`](../../examples/dotenv/editing) |

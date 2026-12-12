@@ -40,7 +40,7 @@ Guides: [dotenv expansion](../guides/dotenv/expansion.md#step-1--get-the-raw-or-
 | `SetAfter(anchor, …)` / `SetBefore` | updated in place, **not moved** | next to the anchor | dotenv: `dotenv.ErrAnchorNotFound`; jsonc: an error wrapping `jsonc.ErrNotFound` |
 | dotenv `Append`, `InsertAfter`, `InsertBefore` | never looked up: a duplicate is added | where you say | - |
 
-- If you only care about the value, use `Set`; it returns whether the key was created.
+- If you only care about the value, use `Set`; it returns whether the key was created. A new dotenv key the file could not read back (a space, `=`, `#`) is refused: the file is unchanged and `Save` returns `dotenv.ErrInvalidKey`.
 - If a new key should sit next to its group (`DB_USER` after `DB_HOST`), use `SetAfter`; a key that already exists stays where it is, so running the same code twice does not shuffle the file.
 - If you are generating a file from scratch, build it with `NewPair`, `NewComment`, `NewBlank` and `Append` in dotenv, or `generate.New` in jsonc ([generate](../guides/jsonc-tools/generate.md)).
 - If the value is a JSON fragment (an object or array as text), use `jsonc.Raw(…)` so it is inserted verbatim instead of quoted.
@@ -55,7 +55,7 @@ Guides: [dotenv editing](../guides/dotenv/editing.md#step-2--place-a-new-key-nex
 | Turn it back on | `f.Restore(key)` | `doc.Restore(path)` |
 | Remove it for good | `f.Unset(key, true)` | `doc.Delete(path)`; array elements with `Remove(path, i)` |
 
-- If a teammate might want the setting back, comment it out; `Restore` removes exactly the marker that was added.
+- If a teammate might want the setting back, comment it out; dotenv's `Restore` removes only the `#` marker (and the one space after it) and keeps the line's indentation, after a save and a reload too.
 - If the key is a secret that must leave the file, delete it: a commented-out line still holds the value.
 - If the jsonc member shares a line with other members (`{"a": 1, "b": 2}`), `Disable` fails with "value does not occupy its own lines"; reformat first ([format](../guides/jsonc-tools/format.md)) or `Delete`.
 

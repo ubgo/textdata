@@ -1,5 +1,5 @@
 {
-  "_hlc": "2026-12-12T19:20:52.762Z/0000/act_37d8d9abb963780c89ba8b10c771b437",
+  "_hlc": "2026-12-12T20:37:09.778Z/0000/act_37d8d9abb963780c89ba8b10c771b437",
   "_o": {
     "cmd": "decision add",
     "git": {
@@ -22,9 +22,10 @@
   "id": "dec_01a26bb374c97bc389904d4edb97a0c4",
   "project_id": "prj_01a1bb14e8b671d8b096f2815781e6ef",
   "source_kind": "manual",
-  "status": "accepted",
+  "status": "superseded",
+  "superseded_by_id": "dec_01a26bf94b4e7334afbd9e0d9b52bfee",
   "title": "dotenv Unset puts the comment marker after the indentation",
   "trust_score": 0.5,
-  "updated_at": "2026-12-12T19:20:52.762000000Z",
+  "updated_at": "2026-12-12T20:37:09.778000000Z",
   "updated_by": "act_37d8d9abb963780c89ba8b10c771b437"
 }
