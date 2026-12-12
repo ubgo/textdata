@@ -4,6 +4,10 @@ All notable changes to `github.com/ubgo/textdata/jsonc` are listed here. The for
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-12
+
+Why this release: a program that reads a hand-written config file wants a typo (`prise` for `price`, a number written as a string) to stop it at `file:line:col`, not to become a setting that silently does nothing; until now that needed the schema package. And a type that decodes itself (a string-or-object field, a word from a fixed list) can now describe its own shape, so editors complete it and `Validate` positions its errors.
+
 ### Added
 
 - `Doc.DecodeStrict(v)`: `Decode` after checking the document against `v`'s type. A key the target struct does not declare and a value of the wrong kind are errors at their `file:line:col` (a `pos.ErrorList` in document order, worded like `schema.Validate`: `parts[0].prise: unknown key "prise"`, `count: must be number, got string`), and nothing is decoded. Keys match json tag names exactly; embedded structs, maps, lists, `null`, `,string` and `json.Unmarshaler` / `encoding.TextUnmarshaler` types follow `encoding/json`. Use case: a program reading a hand-written config file wants a typo to be an error, not a setting that silently does nothing, and wants it without the schema package (reflection over tags, regular expressions, big numbers: about 320 KB in a stripped binary). The `read-config` example shows it.
