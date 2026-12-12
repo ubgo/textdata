@@ -58,6 +58,7 @@ Reads the same tags as `jsonc/generate` (cfgkit's tags), so a file written by `g
 | pointers | also allow `null` (a struct pointer as `anyOf: [struct, null]`) |
 | a struct used twice, or recursively | one `$defs` entry and `$ref`s to it |
 | `any`, `json.Marshaler` | `{}` (anything) |
+| a type with a `JSONSchema() *Schema` method (`Provider`) | that schema, never walked into; a pointer also allows `null` |
 
 Every struct object gets `additionalProperties: false` (unknown keys become warnings) unless `AllowAdditional()` is passed. The root allows a `"$schema"` string. `WithID` and `WithTitle` set `$id` and `title`. A default or enum value that does not parse is an error naming the field.
 

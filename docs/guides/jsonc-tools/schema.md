@@ -271,6 +271,30 @@ How those Go shapes map, all checked by the package's tests:
 | `omitempty` | never makes a key required; only `required:"true"`, `env:",required"` or `env:",notempty"` do |
 | `enum:"plan,api"` | `enum` with those values, split on `delim` (default `,`), each parsed for the field's type |
 
+## Step 7 — Describe a type that decodes itself with `Provider`
+
+`FromStruct` walks struct fields, but it cannot see what a type with its own `UnmarshalJSON` accepts: a library source written as a plain string or as an object, a word from a fixed list. Such a type gets `{}` (any value), so editors offer nothing and `Validate` reports nothing. Give the type a `JSONSchema() *schema.Schema` method (value or pointer receiver) and `FromStruct` uses it instead of walking into the type ([pinned](../../../jsonc/schema/provider_test.go)):
+
+```go
+type Source struct {
+	From   string `json:"from"`
+	Prefix string `json:"prefix"`
+}
+
+// UnmarshalJSON reads "ui" or {"from": "ui", "prefix": "Acme"}.
+func (s *Source) UnmarshalJSON(b []byte) error { /* ... */ }
+
+func (Source) JSONSchema() *schema.Schema {
+	return &schema.Schema{AnyOf: []*schema.Schema{
+		{Types: []string{schema.TypeString}},
+		{Types: []string{schema.TypeObject}, AdditionalProperties: schema.False(),
+			Properties: map[string]*schema.Schema{"from": {Types: []string{schema.TypeString}}, "prefix": {Types: []string{schema.TypeString}}}},
+	}}
+}
+```
+
+A `*Source` field also allows `null`, the field's `doc` tag becomes the description (the method's own stays when the field has none), and with `StrictKeys` a typo inside the object form is an error at the key: `app.jsonc:2:34: sources[1].prfix: unknown key "prfix"`. The method returns a new schema on every call and uses no `$ref`; returning nil is an error naming the field.
+
 ## Try it
 
 ```sh

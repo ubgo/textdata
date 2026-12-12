@@ -208,6 +208,7 @@ Packages are Go import paths under `github.com/ubgo/textdata/`. Most features ar
 | Validate a document (`schema.Validate`, `Result`, `Issue`, `OnWarning`) | `jsonc/schema` | [jsonc-tools/schema § Step 2](../guides/jsonc-tools/schema.md#step-2--validate-a-file) | [`examples/jsonc-tools/schema-plugin`](../../examples/jsonc-tools/schema-plugin) |
 | Load or parse a schema (`schema.Parse`, `schema.Load`) | `jsonc/schema` | [jsonc-tools/schema § Step 3](../guides/jsonc-tools/schema.md#step-3--load-or-parse-a-schema-written-by-hand) | [`examples/jsonc-tools/schema-plugin`](../../examples/jsonc-tools/schema-plugin) |
 | Unknown keys as errors (`schema.StrictKeys`) | `jsonc/schema` | [jsonc-tools/schema § Step 6](../guides/jsonc-tools/schema.md#step-6--refuse-typod-keys-with-strictkeys) | [`examples/jsonc-tools/strict-keys`](../../examples/jsonc-tools/strict-keys) |
+| A type that supplies its own schema (`schema.Provider`) | `jsonc/schema` | [jsonc-tools/schema § Step 7](../guides/jsonc-tools/schema.md#step-7--describe-a-type-that-decodes-itself-with-provider) | [`jsonc/schema/provider_test.go`](../../jsonc/schema/provider_test.go) |
 | Schema as a Validator and SaveGuard plugin (`schema.Plugin`) | `jsonc/schema` | [jsonc-tools/schema § Step 4](../guides/jsonc-tools/schema.md#step-4--run-it-as-a-plugin) | [`examples/jsonc-tools/schema-plugin`](../../examples/jsonc-tools/schema-plugin) |
 
 ## jsonc CLI (`textdatactl jsonc`)

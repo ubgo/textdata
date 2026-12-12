@@ -23,6 +23,33 @@ const (
 
 var unsafeDefsName = regexp.MustCompile(unsafeDefsChars)
 
+// Provider is a Go type that supplies its own schema. FromStruct cannot see
+// how a type with its own UnmarshalJSON reads its value (a string or an
+// object, a word from a fixed list), so without it such a type accepts any
+// value; with it, editors complete and check the value and Validate reports
+// a wrong one where it is written. JSONSchema must return a new schema on
+// every call (FromStruct may add the field's description to it) and must not
+// use $ref, whose targets are the root's $defs.
+type Provider interface {
+	JSONSchema() *Schema
+}
+
+var providerType = reflect.TypeOf((*Provider)(nil)).Elem()
+
+// provided returns the schema a Provider type supplies for t, or for the
+// type t points to, and whether it is one.
+func provided(t reflect.Type) (*Schema, bool) {
+	base := t
+	for base.Kind() == reflect.Pointer {
+		base = base.Elem()
+	}
+	if !base.Implements(providerType) && !reflect.PointerTo(base).Implements(providerType) {
+		return nil, false
+	}
+	p, _ := reflect.New(base).Interface().(Provider)
+	return p.JSONSchema(), true
+}
+
 // StructOption configures FromStruct.
 type StructOption func(*structOptions)
 
@@ -56,6 +83,10 @@ func AllowAdditional() StructOption { return func(o *structOptions) { o.allowAdd
 //     time.Duration is an integer of nanoseconds, time.Time a date-time
 //     string, a TextMarshaler a string, []byte a base64 string, a map an
 //     object of its element schema, a pointer to a scalar also allows null;
+//   - a type implementing Provider (with a value or pointer receiver) is
+//     described by its own JSONSchema method, never walked into: the way to
+//     describe a type that decodes itself, such as one written as a string
+//     or as an object;
 //   - a struct type used more than once, or recursively, goes into "$defs"
 //     and is referenced with "$ref";
 //   - the root allows a "$schema" string key, so a file can point editors at
@@ -117,6 +148,9 @@ type gen struct {
 
 // count walks the type graph once, counting struct uses.
 func (g *gen) count(t reflect.Type, onStack map[reflect.Type]bool) {
+	if _, ok := provided(t); ok {
+		return // the type describes itself; FromStruct never walks into it
+	}
 	shape, elem, _ := structtag.ShapeOf(t)
 	switch shape {
 	case structtag.ShapeStruct:
@@ -140,6 +174,16 @@ func (g *gen) count(t reflect.Type, onStack map[reflect.Type]bool) {
 
 // typeSchema is the schema of a Go type (without field annotations).
 func (g *gen) typeSchema(t reflect.Type, goPath string) (*Schema, error) {
+	if s, ok := provided(t); ok {
+		if s == nil {
+			return nil, fmt.Errorf("schema: field %s: %s.JSONSchema returned nil", goPath, t)
+		}
+		if t.Kind() == reflect.Pointer {
+			// A nil pointer is written as null; encoding/json reads null back.
+			return &Schema{AnyOf: []*Schema{s, {Types: []string{TypeNull}}}}, nil
+		}
+		return s, nil
+	}
 	shape, elem, nullable := structtag.ShapeOf(t)
 	var s *Schema
 	switch shape {
@@ -289,7 +333,9 @@ func (g *gen) fieldSchema(fd structtag.Field, fieldPath string) (*Schema, error)
 			s.Types = append(s.Types, TypeNull)
 		}
 	}
-	s.Description = fd.Doc
+	if fd.Doc != "" {
+		s.Description = fd.Doc // a Provider's own description stays when the field has none
+	}
 	if shape == structtag.ShapeDuration {
 		if s.Description != "" {
 			s.Description += " "

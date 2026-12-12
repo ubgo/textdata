@@ -4,6 +4,10 @@ All notable changes to `github.com/ubgo/textdata/jsonc` are listed here. The for
 
 ## [Unreleased]
 
+### Added
+
+- `schema.Provider`: a type with a `JSONSchema() *Schema` method (value or pointer receiver) is described by it in `FromStruct` instead of `{}`, so a type that decodes itself (a string-or-object field, a word from a fixed list) gets completion in editors and positioned errors from `Validate`. A pointer to it also allows `null`; the field's `doc` tag becomes the description, the method's own stays when the field has none; a nil result is an error naming the field. Types without the method are described as before.
+
 ## [0.1.7] - 2026-11-18
 
 ### Added
