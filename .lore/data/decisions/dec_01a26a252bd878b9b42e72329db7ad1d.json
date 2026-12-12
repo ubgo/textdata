@@ -1,0 +1,30 @@
+{
+  "_hlc": "2026-12-12T12:05:50.682Z/0000/act_eed7179abc3d7c58a0a0613f51dfa322",
+  "_o": {
+    "cmd": "decision add",
+    "git": {
+      "branch": "main",
+      "commit": "b0b384d75f084e2789e9f91b099364b1a273d1ee",
+      "state": "branch"
+    },
+    "project": "prj_01a1bb14e8b671d8b096f2815781e6ef",
+    "store": "repo"
+  },
+  "_table": "decisions",
+  "_v": 2,
+  "_w": {
+    "v": "0.1.91"
+  },
+  "body": "Owner 2026-12-12: \"yes tag release lall\" (tag textdata so brick stops pinning an untagged commit). Only jsonc had code changes since its last tag (#2 schema.Provider, #3 DecodeStrict), so only jsonc/v0.1.10 was cut (volt release ./jsonc v0.1.10; changelog dated in #4; release https://github.com/ubgo/textdata/releases/tag/jsonc/v0.1.10). The root module's changes since v0.1.8 were docs only: no base tag. jsonc/cli and cmd/textdatactl were not bumped: they use neither new API, and a program that needs them requires jsonc v0.1.10 itself (MVS). examples and integration (internal, never tagged) now pin jsonc v0.1.10 (#5), because the read-config example calls DecodeStrict and failed to build with GOWORK=off.",
+  "created_at": "2026-12-12T12:05:50.682000000Z",
+  "created_by": "act_eed7179abc3d7c58a0a0613f51dfa322",
+  "created_by_actor_id": "act_eed7179abc3d7c58a0a0613f51dfa322",
+  "id": "dec_01a26a252bd878b9b42e72329db7ad1d",
+  "project_id": "prj_01a1bb14e8b671d8b096f2815781e6ef",
+  "source_kind": "manual",
+  "status": "accepted",
+  "title": "jsonc/v0.1.10 released alone; jsonc/cli and textdatactl keep their jsonc pins",
+  "trust_score": 0.5,
+  "updated_at": "2026-12-12T12:05:50.682000000Z",
+  "updated_by": "act_eed7179abc3d7c58a0a0613f51dfa322"
+}
