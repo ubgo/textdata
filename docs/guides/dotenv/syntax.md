@@ -43,7 +43,7 @@ A value can be written four ways. Pick by what the value contains and whether `$
 | Single quotes | `K='hello $NAME'` | no (under `EscapeCompose` only `\'`, see [Step 8](#step-8--choose-an-escape-mode)) | no | kept exactly |
 | Backticks | ``K=`hello $NAME` `` | no | no | kept exactly (default mode only: under `EscapeCompose` a backtick is plain text, as in Compose) |
 
-`export ` in front of a key is accepted and ignored, and so are spaces or tabs around the `=`. An empty value (`K=` or `K=""`) is a real pair whose value is `""`.
+`export ` in front of a key is accepted and ignored, indented or not, and so are spaces or tabs around the `=`. A UTF-8 byte order mark at the start of the file is skipped when reading and kept when the file is written back. An empty value (`K=` or `K=""`) is a real pair whose value is `""`.
 
 <!-- ds:block id=quoting-c7wn3k5e -->
 **quoting** · [`examples/dotenv/syntax/main.go:73-83`](../../../examples/dotenv/syntax/main.go#L73-L83)
@@ -67,7 +67,7 @@ Compare `BARE` and `DOUBLE` in the output: the bare value lost its three trailin
 
 ## Step 2 — Write a multi-line value
 
-A double-quoted, single-quoted or backtick value continues across lines until its closing quote. The lines are joined with `\n`. In the default mode a CRLF file's `\r` is dropped from the value; under `EscapeCompose` it is kept, as Compose keeps it. The whole block is one entry, so editing it rewrites the block as a unit. A bare value always ends at the end of its line. Backticks are the easy way to paste a PEM key or anything else that contains both `'` and `"`.
+A double-quoted, single-quoted or (in the default mode) backtick value continues across lines until its closing quote. The lines are joined with `\n`. In the default mode a CRLF file's `\r` is dropped from the value; under `EscapeCompose` it is kept, as Compose keeps it. The whole block is one entry, so editing it rewrites the block as a unit. A bare value always ends at the end of its line. In the default mode backticks are the easy way to paste a PEM key or anything else that contains both `'` and `"`; under `EscapeCompose` a backtick is plain text, so use double quotes there.
 
 If the closing quote is missing, the value runs to the end of the file and swallows every line after it. The file still renders back unchanged, but the keys below the broken line disappear from `Get` and `Keys`; the example's `broken` input loses `C` and `D`.
 
@@ -92,7 +92,7 @@ func multiline(w io.Writer) error {
 
 ## Step 3 — Know where a value ends: comments
 
-A line whose first non-space character is `#` is a comment. In a bare value, [`#` starts an inline comment only when a space or tab comes right before it](ds:block?id=inlinecommentre-5km4985g), so `PASSWORD=a#b` keeps the whole password. Inside any quotes, `#` is part of the value.
+A line whose first non-space character is `#` is a comment. In a bare value, [`#` starts an inline comment only when a space or tab comes right before it](ds:block?id=inlinecommentre-5km4985g) (under `EscapeCompose` only a space: `K=a<tab>#b` is the value `a<tab>#b`, as in Compose), so `PASSWORD=a#b` keeps the whole password. Inside any quotes, `#` is part of the value.
 
 After a closing quote the value is finished. Whatever follows on that line, a `# comment` or any other text, is not part of the value: it is kept on disk and re-emitted when the value is edited, but `Get` never returns it (`AFTER="kept" dropped` reads as `kept`).
 
@@ -141,9 +141,9 @@ func colonDelimiter(w io.Writer) error {
 
 ## Step 5 — Name keys, and know what is not a pair
 
-A key may use letters, digits, `_`, `.`, `-`, `[` and `]`, and may start with a digit. That is [Docker Compose's charset](ds:block?id=keyclass-46et9zsb), wider than Node dotenv's and godotenv's, so dotted (`spring.datasource.url`), dashed (`MY-SERVICE-TOKEN`), digit-first (`2FA_SECRET`) and bracketed (`SERVICES[0]`) keys are all real pairs. Keys are case sensitive. In the default mode they are ASCII only; under `EscapeCompose` any Unicode letter or digit is accepted, as Compose accepts it. `Set` refuses a key the file could not read back (`ErrInvalidKey`, reported by `Save`).
+A key may use letters, digits, `_`, `.`, `-`, `[` and `]`, and may start with a digit. That is [Docker Compose's charset](ds:block?id=keyclass-46et9zsb), wider than Node dotenv's and godotenv's, so dotted (`spring.datasource.url`), dashed (`MY-SERVICE-TOKEN`), digit-first (`2FA_SECRET`) and bracketed (`SERVICES[0]`) keys are all real pairs. Letters and digits are any Unicode ones (`Ключ`, `名前`) in both modes, as in Compose. Keys are case sensitive. `Set` refuses a key the file could not read back (`ErrInvalidKey`, reported by `Save`).
 
-A line that does not fit (a space inside the key, a `!`, no key before the `=`, a non-ASCII letter, free text) becomes a `KindOther` entry. It is not an error: the line is kept verbatim, `Get` ignores it, and the rest of the file parses normally. Docker Compose would refuse such a file; this package keeps it so an editor can still open and save around it. A line that is only a name, such as `HOME` or `export HOME`, is a Compose **inherited** declaration (`KindInherited`); see [entries.md](entries.md).
+A line that does not fit (a space inside the key, a `!`, no key before the `=`, free text) becomes a `KindOther` entry. It is not an error: the line is kept verbatim, `Get` ignores it, and the rest of the file parses normally. Docker Compose would refuse such a file; this package keeps it so an editor can still open and save around it. A line that is only a name, such as `HOME` or `export HOME`, is a Compose **inherited** declaration (`KindInherited`); see [entries.md](entries.md).
 
 <!-- ds:block id=keynames-a5mx2c7w -->
 **keyNames** · [`examples/dotenv/syntax/main.go:138-150`](../../../examples/dotenv/syntax/main.go#L138-L150)
@@ -220,7 +220,7 @@ func encrypted(w io.Writer) error {
 
 `EscapeCompose` reads quoted values exactly as Docker Compose does: it follows compose-go's dotenv parser, including its octal quirks, and every rule is pinned against compose-go in `dotenv/compose_escapes_test.go`. Use it for files Docker Compose also reads. `EscapeExtended` is this package's own dialect, close to Node dotenv and godotenv (both decode `\n` and `\r`) but not the same; the [dotenv README](../../../dotenv/README.md#line-grammar-by-mode) lists where it differs from godotenv. Put Windows paths and regexes in single quotes, where a backslash means itself in both modes. The mode is part of parsing, so pass the same option to every `Open`/`Parse` of a file. `EscapeMode` implements `fmt.Stringer`: `extended` and `compose`.
 
-`EscapeCompose` also reads lines with Compose's grammar, pinned in `dotenv/compose_grammar_test.go`: only a space before `#` starts an inline comment (after a tab the `#` is part of the value), a CR before a line break inside a quoted value is kept, a backtick is plain text, a leading byte order mark is skipped, keys may hold any Unicode letter or digit, and `\v`, `\f` and U+00A0 count as blanks around a key and a value. The default grammar is unchanged since `v0.1.4`, so files already on disk read as before. The differences from Compose that remain on purpose (text after a closing quote, forward references, a malformed `${`, lines Compose refuses) are listed in the [dotenv README](../../../dotenv/README.md#line-grammar-by-mode).
+`EscapeCompose` also reads lines with Compose's grammar, pinned in `dotenv/compose_grammar_test.go`: only a space before `#` starts an inline comment (after a tab the `#` is part of the value), a CR before a line break inside a quoted value is kept, a backtick is plain text, and `\v`, `\f` and U+00A0 count as blanks around a key, before a value and before `export`. The default grammar reads every line `v0.1.4` read the same way. Both modes skip a leading byte order mark, accept indentation before `export` and take any Unicode letter or digit in a key; the default mode dropped those lines up to `v0.1.10`. The differences from Compose that remain on purpose (text after a closing quote, forward references, a malformed `${`, lines Compose refuses) are listed in the [dotenv README](../../../dotenv/README.md#line-grammar-by-mode).
 
 <!-- ds:block id=escapemodes-b4kt7p2m -->
 **escapeModes** · [`examples/dotenv/syntax/main.go:189-199`](../../../examples/dotenv/syntax/main.go#L189-L199)
@@ -244,21 +244,26 @@ The case that bites in practice is `WINPATH="C:\new\temp"` in double quotes: in 
 
 ## Quick reference
 
-Each row is pinned by the example above or by `dotenv/conformance_test.go`, `dotenv/compose_escapes_test.go` and `dotenv/edge_test.go`. `GetExpanded` assumes `NAME=world` is also in the file.
+Each row is pinned by the example above or by `dotenv/conformance_test.go`, `dotenv/compose_escapes_test.go`, `dotenv/compose_grammar_test.go`, `dotenv/audit_test.go` and `dotenv/edge_test.go`. `GetExpanded` assumes `NAME=world` is also in the file.
 
 | Line in the file | `Get` | `GetExpanded` |
 |---|---|---|
 | `K=hello $NAME   ` | `hello $NAME` | `hello world` |
 | `K="hello $NAME  "` | `hello $NAME␣␣` | `hello world␣␣` |
 | `K='hello $NAME'` | `hello $NAME` | `hello $NAME` |
-| ``K=`hello $NAME` `` | `hello $NAME` | `hello $NAME` |
+| ``K=`hello $NAME` `` (default mode) | `hello $NAME` | `hello $NAME` |
+| ``K=`hello $NAME` `` (`EscapeCompose`) | `` `hello $NAME` `` | `` `hello world` `` |
 | `export K=v` | `v` | `v` |
+| `  export K=v` | `v` | `v` |
+| `Ключ=v` | key `Ключ` = `v` | same |
 | `  K  =  v  ` | `v` | `v` |
 | `K=` | (empty) | (empty) |
 | `K: v` | `v` | `v` |
 | `K=a=b=c` | `a=b=c` | `a=b=c` |
 | `K=a#b` | `a#b` | `a#b` |
 | `K=a #b` | `a` | `a` |
+| `K=a<tab>#b` (default mode) | `a` | `a` |
+| `K=a<tab>#b` (`EscapeCompose`) | `a<tab>#b` | `a<tab>#b` |
 | `K="a # b" # c` | `a # b` | `a # b` |
 | `K="a\nb"` (default mode) | `a`, newline, `b` | same |
 | `K="a\nb"` (`EscapeCompose`) | `a`, newline, `b` | same |
@@ -338,7 +343,7 @@ Change a source string in [`main.go`](../../../examples/dotenv/syntax/main.go) a
 - **A missing closing quote eats the rest of the file.** Every key below the broken line stops being a pair, with no error. Check `Keys()` or `Count` after loading a file you did not write.
 - **Text after a closing quote is silently ignored.** `K="kept" dropped` gives `kept`. The extra text stays on disk but is not part of the value.
 - **Bare values lose their trailing whitespace.** Quote a value whose spaces matter.
-- **`#` without a space before it is part of a bare value.** `K=value#note` is the value `value#note`. Put a space before the `#` to make it a comment.
+- **`#` without a space before it is part of a bare value.** `K=value#note` is the value `value#note`. Put a space before the `#` to make it a comment (a tab works too in the default mode, not under `EscapeCompose`).
 - **A backslash in double quotes is an escape in both modes.** `"C:\new"` holds a newline whether the file is read with `EscapeExtended` or `EscapeCompose`. Single-quote paths and regexes.
 - **`\$` escapes a dollar only under `EscapeCompose`.** In the default mode `"\$NAME"` keeps the backslash and still expands `$NAME`; under `EscapeCompose` it is the literal `$NAME`, as in Docker Compose. `$$NAME` or single quotes give a literal `$NAME` in both modes. See [expansion.md › Step 3](expansion.md#step-3--write-a-literal-dollar).
 - **A bare URL line becomes a pair named `http`.** Compose reads it the same way. Comment such lines out.

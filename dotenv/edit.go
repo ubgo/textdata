@@ -26,7 +26,7 @@ var ErrAnchorNotFound = errors.New("dotenv: anchor key not found")
 // ErrInvalidKey is returned, wrapped with the key, for a new pair whose key
 // the file's grammar does not read back as that key: an empty key, one with a
 // space, '=', '#' or a line break, or a character outside the key charset
-// (non-ASCII letters are accepted under EscapeCompose only). Written as is,
+// (any Unicode letter or digit and _ . - [ ], in both modes). Written as is,
 // such a line reads back as another key, as an inherited name, or as
 // nothing; `K=V` as a key would even set K.
 //
@@ -447,6 +447,7 @@ func (f *File) insert(anchorKey string, entries []*Entry, after bool) error {
 		return err
 	}
 
+	first := f.entries[0]
 	at := idx
 	if after {
 		// Past every physical line of the anchor, so inserting after a
@@ -462,7 +463,31 @@ func (f *File) insert(anchorKey string, entries []*Entry, after bool) error {
 	f.entries = append(f.entries, make([]*Entry, len(attached))...)
 	copy(f.entries[at+len(attached):], f.entries[at:])
 	copy(f.entries[at:], attached)
+	f.keepBOMFirst(first)
 	return nil
+}
+
+// keepBOMFirst keeps a byte order mark at the start of the file after an edit
+// changed which entry comes first. first is the entry that was first before
+// the edit; when it starts with the mark and is no longer first, the mark
+// moves to the new first entry. Left where it was, the mark would sit at the
+// start of a later line, which then reads as nothing after a reload; and a
+// deleted first line would take it out of the file.
+func (f *File) keepBOMFirst(first *Entry) {
+	if len(f.entries) == 0 || f.entries[0] == first || len(first.Raw) == 0 || len(f.entries[0].Raw) == 0 {
+		return
+	}
+	rest, ok := strings.CutPrefix(first.Raw[0], utf8BOM)
+	if !ok {
+		return
+	}
+	first.Raw[0] = rest
+	first.prefix = strings.TrimPrefix(first.prefix, utf8BOM)
+	to := f.entries[0]
+	to.Raw[0] = utf8BOM + to.Raw[0]
+	if to.Kind == KindPair || to.Kind == KindDisabledPair {
+		to.prefix = utf8BOM + to.prefix
+	}
 }
 
 // attach renders an entry into this file's line-ending style.
@@ -591,7 +616,9 @@ func (f *File) Unset(key string, del bool) (found bool) {
 			continue
 		}
 		if del {
+			first := f.entries[0]
 			f.entries = append(f.entries[:i], f.entries[i+1:]...)
+			f.keepBOMFirst(first)
 			return true
 		}
 		for j, line := range e.Raw {

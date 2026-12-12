@@ -34,7 +34,7 @@ func TestEdgeCases_Parsing(t *testing.T) {
 		{name: "key containing a dash", input: "A-B=v\n", key: "A-B", want: "v", found: true},
 		{name: "key containing dots", input: "spring.datasource.url=jdbc:x\n", key: "spring.datasource.url", want: "jdbc:x", found: true},
 		{name: "key containing brackets", input: "SERVICES[0]=api\n", key: "SERVICES[0]", want: "api", found: true},
-		{name: "non-ascii key", input: "Ké=v\n", key: "Ké", found: false, kinds: []Kind{KindOther}},
+		{name: "non-ascii key", input: "Ké=v\n", key: "Ké", want: "v", found: true},
 		{name: "no equals sign at all", input: "just some text\n", key: "", found: false, kinds: []Kind{KindOther}},
 
 		// --- values ---

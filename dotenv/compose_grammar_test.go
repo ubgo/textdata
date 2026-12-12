@@ -93,7 +93,9 @@ func TestEscapeCompose_Grammar(t *testing.T) {
 
 // TestEscapeExtended_GrammarUnchanged pins that the default mode reads the
 // same inputs as it always has, so files already on disk keep their meaning.
-// found=false means the line is not a pair in the default grammar.
+// found=false means the line is not a pair in the default grammar. The lines
+// it dropped up to v0.1.10 and reads since v0.1.11 (a byte order mark, an
+// indented export, a Unicode key) are in TestOnceDroppedLines.
 func TestEscapeExtended_GrammarUnchanged(t *testing.T) {
 	tests := []struct {
 		input string
@@ -106,10 +108,7 @@ func TestEscapeExtended_GrammarUnchanged(t *testing.T) {
 		{"K=\"a\r\nb\"\r\n", "K", "a\nb", true},
 		{"K='a\r\nb'\r\n", "K", "a\nb", true},
 		{"K=`a b`\n", "K", "a b", true},
-		{"\ufeffK=v\n", "K", "", false},
-		{"Ключ=v\n", "Ключ", "", false},
-		{" K=v\n", "K", "", false},
-		{"  export K=v\n", "K", "", false},
+		{"\u00a0K=v\n", "K", "", false},
 	}
 	for _, tt := range tests {
 		f := Parse(tt.input)

@@ -9,15 +9,16 @@ import (
 
 // ds:def id=keyclass-46et9zsb owner=@maintainers stability=stable
 
-// keyClass is the set of characters a variable name may contain in the default
-// grammar — the ASCII part of Docker Compose's charset (compose-go accepts
-// letters, digits, '_', '.', '-', '[', ']'; its letters and digits are any
-// Unicode ones, which EscapeCompose reads with composeKeyClass), a superset of
-// Node dotenv's and godotenv's `[\w.-]`. Matching
-// the widest mainstream implementation means a file any of those tools reads
-// loses no keys here: dotted keys (`spring.datasource.url`), hyphenated keys
-// (`MY-SERVICE-TOKEN`), digit-first keys (`2FA_SECRET`), and bracketed keys
-// (`SERVICES[0]`) are all real pairs, not unrecognised lines.
+// keyClass is the set of characters a variable name may contain, in both
+// grammars: Docker Compose's charset (compose-go dotenv/parser.go L128-L133),
+// any Unicode letter or digit plus '_', '.', '-', '[' and ']'. It is a superset
+// of Node dotenv's and godotenv's `[\w.-]`. Matching the widest mainstream
+// implementation means a file any of those tools reads loses no keys here:
+// dotted keys (`spring.datasource.url`), hyphenated keys (`MY-SERVICE-TOKEN`),
+// digit-first keys (`2FA_SECRET`), bracketed keys (`SERVICES[0]`) and keys in
+// any script (`Ключ`) are all real pairs, not unrecognised lines. Up to v0.1.10
+// the default grammar took ASCII letters and digits only, so a line whose key
+// held any other letter was dropped from every read.
 //
 // Deliberately NOT the interpolation-name charset: what `${VAR}` may reference
 // is a separate, narrower grammar owned by expand.go. Widening one must not
@@ -27,14 +28,14 @@ import (
 // error here, unlike compose-go which refuses the whole file: the line becomes
 // KindOther and survives verbatim. See KindOther for why an editor must prefer
 // preservation over rejection.
-const keyClass = `[A-Za-z0-9_.\-\[\]]`
+const keyClass = `[\p{L}\p{N}_.\-\[\]]`
 
 // ds:def id=pairre-v3u356bt owner=@maintainers stability=stable
 
 // pairRe matches the head of a KEY=value (or Compose/Node-style KEY: value)
 // line.
 //
-// The whole prefix — optional `export`, spacing, key, spacing, and the
+// The whole prefix — indentation, optional `export`, spacing, key, spacing, and the
 // delimiter — is captured as one group so a value edit can put it back exactly
 // as the author wrote it, colon and all. Reconstructing it from parts would
 // normalise somebody's chosen spacing (or delimiter) into a diff they did not
@@ -52,7 +53,7 @@ const keyClass = `[A-Za-z0-9_.\-\[\]]`
 // round-trips verbatim — do NOT special-case it. Pinned by
 // TestColonDelimiter. The same line inside a comment is prose, not a disabled
 // pair: see colonProse.
-var pairRe = regexp.MustCompile(`^((?:export[ \t]+)?[ \t]*(` + keyClass + `+)[ \t]*[=:])(.*)$`)
+var pairRe = regexp.MustCompile(`^([ \t]*(?:export[ \t]+)?[ \t]*(` + keyClass + `+)[ \t]*[=:])(.*)$`)
 
 // inheritedRe matches a name-only line: `HOME`, or `export HOME` — no
 // delimiter, no value. In the Compose env-file grammar this declares the
@@ -76,14 +77,11 @@ var inlineCommentRe = regexp.MustCompile(`[ \t]#`)
 // deliberately leaves out the line break.
 const composeSpace = `[\t\v\f\r \x{85}\x{A0}]`
 
-// composeKeyClass is the key charset compose-go accepts (dotenv/parser.go
-// L128-L133): any Unicode letter or number plus '_', '.', '-', '[' and ']'.
-const composeKeyClass = `[\p{L}\p{N}_.\-\[\]]`
-
 // grammar is the line grammar one EscapeMode reads with. The default keeps the
 // grammar this package has always had, so files already on disk read the
 // same; EscapeCompose uses compose-go's, so a file Compose also reads means
-// the same thing here.
+// the same thing here. Both share the key charset, skip a leading byte order
+// mark and accept indentation before `export`.
 type grammar struct {
 	// pair, inherited and inlineComment play the roles of pairRe,
 	// inheritedRe and inlineCommentRe; key matches a whole key.
@@ -101,7 +99,10 @@ type grammar struct {
 	keepCR bool
 }
 
-// extendedGrammar is the default grammar, unchanged since v0.1.4.
+// extendedGrammar is the default grammar. It reads every line it read in
+// v0.1.4 the same way; v0.1.11 made it read three kinds of line it used to
+// drop: a first line after a byte order mark, an indented `export KEY=value`
+// line, and a key with a non-ASCII letter or digit.
 var extendedGrammar = &grammar{
 	pair:          pairRe,
 	inherited:     inheritedRe,
@@ -109,7 +110,10 @@ var extendedGrammar = &grammar{
 	key:           regexp.MustCompile(`^` + keyClass + `+$`),
 	blank:         " \t",
 	trimBare:      func(s string) string { return strings.TrimRight(s, " \t") },
-	backtick:      true,
+	// A leading BOM is skipped as in Compose; it stays in Raw and in the
+	// first pair's prefix, so it is written back.
+	bom:      true,
+	backtick: true,
 }
 
 // composeGrammar is compose-go v2.18.0's line grammar (dotenv/parser.go,
@@ -120,13 +124,13 @@ var composeGrammar = &grammar{
 	// key: the key loop skips isSpace (L116-L118) and the delimiter is = or :
 	// (L121).
 	pair: regexp.MustCompile(`^([\pZ\t\v\f\r\x{85}]*(?:export[\t\f\r ]+)?` + composeSpace + `*(` +
-		composeKeyClass + `+)` + composeSpace + `*[=:])(.*)$`),
+		keyClass + `+)` + composeSpace + `*[=:])(.*)$`),
 	inherited: regexp.MustCompile(`^[\pZ\t\v\f\r\x{85}]*(?:export[\t\f\r ]+)?` + composeSpace + `*(` +
-		composeKeyClass + `+)` + composeSpace + `*$`),
+		keyClass + `+)` + composeSpace + `*$`),
 	// An unquoted value ends at the first space followed by '#' (L168); a tab
 	// before '#' is part of the value.
 	inlineComment: regexp.MustCompile(` #`),
-	key:           regexp.MustCompile(`^` + composeKeyClass + `+$`),
+	key:           regexp.MustCompile(`^` + keyClass + `+$`),
 	// The value starts after isSpace (L155).
 	blank: "\t\v\f\r \u0085\u00a0",
 	// An unquoted value is trimmed with unicode.IsSpace (L169).
@@ -206,7 +210,7 @@ func (f *File) parse(content string) {
 			observe(e)
 
 		case strings.HasPrefix(trimmed, "#"):
-			e := f.parseComment(line, raw, g)
+			e := f.parseComment(line, raw, bom, g)
 			f.entries = append(f.entries, e)
 			observe(e)
 
@@ -251,7 +255,11 @@ func (f *File) parse(content string) {
 // Without this, "# DB_USER=admin" would mean something different depending on
 // who commented it: Unset records the key, a human editor does not. Same text,
 // same intent, so they must parse the same way.
-func (f *File) parseComment(line, raw string, g *grammar) *Entry {
+//
+// bom is the byte order mark the grammar skipped on this line, if any. A
+// disabled pair keeps it in its prefix, as an active pair does, so after
+// Restore a Set rewrites the line with the mark still first.
+func (f *File) parseComment(line, raw, bom string, g *grammar) *Entry {
 	marker := strings.Index(line, "#")
 	body := line[marker+1:]
 
@@ -271,7 +279,7 @@ func (f *File) parseComment(line, raw string, g *grammar) *Entry {
 	e := &Entry{
 		Kind:          KindDisabledPair,
 		Key:           m[2],
-		prefix:        m[1],
+		prefix:        bom + m[1],
 		commentPrefix: prefix,
 		Raw:           []string{raw},
 		attached:      true,

@@ -18,7 +18,8 @@
 //	KEY=value                 a pair
 //	KEY: value                a pair — Compose and Node dotenv accept the colon
 //	                          delimiter too, and the author's choice is preserved
-//	export KEY=value          the export prefix is preserved
+//	export KEY=value          the export prefix, and any indentation before
+//	                          it, is preserved
 //	KEY                       a name with no delimiter: a Compose "inherited"
 //	                          declaration — recognised but never resolved (§ scope)
 //	KEY="quoted value"        double quotes; backslash escapes decoded
@@ -35,12 +36,14 @@
 // Backslash escapes are decoded only inside quotes, and which ones depends on
 // the EscapeMode passed with WithEscapes. The default, EscapeExtended, decodes
 // \n, \r, \t, \" and \\ inside double quotes, close to but not the same as
-// Node dotenv and godotenv, and keeps single-quoted values fully literal; its
-// grammar is unchanged since v0.1.4. EscapeCompose reads a file exactly as
-// Docker Compose does: the XSI echo escapes, octal \0NNN and \$ (a literal
-// dollar) inside double quotes, `\'` as an escaped quote inside single
-// quotes, and Compose's line grammar (inline comments, carriage returns,
-// backticks, the byte order mark, Unicode keys). Unquoted values are never
+// Node dotenv and godotenv, and keeps single-quoted values fully literal.
+// EscapeCompose reads a file exactly as Docker Compose does: the XSI echo
+// escapes, octal \0NNN and \$ (a literal dollar) inside double quotes, `\'`
+// as an escaped quote inside single quotes, and Compose's line grammar where
+// the default differs (where an inline comment starts, a carriage return
+// inside a multi-line quoted value, backticks, and the blanks it skips). Both
+// modes skip a leading byte order mark, accept indentation before `export`,
+// and take any Unicode letter or digit in a key. Unquoted values are never
 // escape-decoded in either mode, and a newline in a quoted value can also be a
 // real newline in the file.
 //
@@ -220,7 +223,8 @@ type Entry struct {
 	Value string
 
 	// prefix is everything left of the value on the first line, including the
-	// delimiter (`=` or the Compose/Node-style `:`) and any `export ` —
+	// delimiter (`=` or the Compose/Node-style `:`), any indentation and
+	// `export `, and on the first line of a file the byte order mark —
 	// preserved exactly when the value is edited. Keeping the delimiter inside
 	// the prefix is what makes delimiter preservation automatic: renderPair
 	// re-emits the prefix verbatim, so a colon-delimited pair can never be

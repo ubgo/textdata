@@ -1,0 +1,30 @@
+{
+  "_hlc": "2026-12-12T18:57:29.639Z/0000/act_37d8d9abb963780c89ba8b10c771b437",
+  "_o": {
+    "cmd": "decision add",
+    "git": {
+      "branch": "fix/dotenv-default-grammar-invisible-lines",
+      "commit": "3aef656836a88fd22cee810f7eede09abcc30e8d",
+      "state": "branch"
+    },
+    "project": "prj_01a1bb14e8b671d8b096f2815781e6ef",
+    "store": "repo"
+  },
+  "_table": "decisions",
+  "_v": 2,
+  "_w": {
+    "v": "0.1.92"
+  },
+  "body": "Context: dec_01a26b7c froze the default grammar and left three kinds of line as non-pairs in the default mode: a first line after a UTF-8 byte order mark, an indented 'export KEY=value', and a key with a non-ASCII letter or digit. Each line was silently invisible to Get/Keys/Map/Read, and Set on that key appended a duplicate. The owner ruled (2026-12-13) that these are bugs and are fixed in the default mode, not behind an option. Chosen (dotenv/v0.1.11): extendedGrammar skips the BOM (kept in Raw and the first pair's prefix), pairRe accepts indentation before export, and keyClass is Compose's charset with Unicode letters and digits in both modes (composeKeyClass removed). Every active pair read before reads the same; a comment like '# Ключ=v' is now a disabled pair. The same change fixed BOM edits in both modes: keepBOMFirst moves the mark when SetBefore/InsertBefore or Unset(del) changes the first entry, and a disabled first pair keeps the BOM in its prefix so Restore then Set keeps it. Callers checked before the change (GitHub code search over the owner's orgs and the local checkouts): none relies on these lines staying invisible; one importer that reports unrecognised lines as skipped now imports BOM and indented-export lines and refuses a Unicode key through its own key rule. Still default-only: \\v, \\f and U+00A0 are not blanks; a tab before # starts a comment; backticks quote.",
+  "created_at": "2026-12-12T18:57:29.639000000Z",
+  "created_by": "act_37d8d9abb963780c89ba8b10c771b437",
+  "created_by_actor_id": "act_37d8d9abb963780c89ba8b10c771b437",
+  "id": "dec_01a26b9e0bcb78dd945b08e180c02e77",
+  "project_id": "prj_01a1bb14e8b671d8b096f2815781e6ef",
+  "source_kind": "manual",
+  "status": "accepted",
+  "title": "dotenv default grammar reads a leading BOM, an indented export and Unicode keys (dotenv/v0.1.11)",
+  "trust_score": 0.5,
+  "updated_at": "2026-12-12T18:57:29.639000000Z",
+  "updated_by": "act_37d8d9abb963780c89ba8b10c771b437"
+}

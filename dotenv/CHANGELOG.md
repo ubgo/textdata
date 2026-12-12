@@ -4,6 +4,22 @@ All notable changes to `github.com/ubgo/textdata/dotenv` are listed here. The fo
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-13
+
+### Fixed
+
+Three kinds of line were silently dropped by the default mode (`EscapeExtended`): `Get`, `Keys`, `Map` and `Read` did not see them, the line was kept on disk as an unrecognised line (`KindOther`), and `Set` on the same key appended a second line instead of editing it. They now read, as they already did under `EscapeCompose` and as Docker Compose reads them. Every pair the default mode read before reads exactly as before.
+
+- **A leading UTF-8 byte order mark** made the first line invisible: `<BOM>KEY=value` was not a pair, and a commented first line was not a comment. The mark is now skipped when reading and kept when writing back: `Set`, `Unset` and `Restore` on the first line leave it first in the file.
+- **An indented `export` line** was invisible: `  export KEY=value` was not a pair, while `  KEY=value` and `export KEY=value` were. It now reads like the unindented form, and the indentation is kept when the value is edited.
+- **A key with a non-ASCII letter or digit** was invisible: `Ключ=v` and `é9=v` were not pairs. Keys now take any Unicode letter or digit plus `_ . - [ ]`, the same rule as `EscapeCompose` and Compose, and `Set` writes such a key instead of refusing it with `ErrInvalidKey`. The same holds for name-only inherited lines (`Ключ`) and commented-out pairs (`# Ключ=v`). What `${…}` may reference is unchanged.
+- In both modes, an edit that changes the first line of a file with a byte order mark keeps the mark at the start of the file. `SetBefore` or `InsertBefore` on the first key used to push the mark onto the second line, which then read as nothing after a reload; `Unset(key, true)` on the first key removed the mark from the file; and a disabled first pair restored after a reload lost it on its next `Set`.
+
+### Documentation
+
+- The README, the syntax, expansion and editing guides, the package doc and the `EscapeMode` docs no longer say the default grammar is "unchanged since v0.1.4" or that keys are ASCII in the default mode, and list the byte order mark, indented `export` and Unicode keys as read in both modes. Sentences that applied a default-mode rule to both modes now name the mode: a tab before `#` starts an inline comment in the default mode only, and a backtick quotes a literal, multi-line, never-expanded value in the default mode only (under `EscapeCompose` it is plain text and is interpolated).
+- `TestOnceDroppedLines`, `TestOnceDroppedInherited` and `TestBOMStaysFirst` pin each case in both modes through reading, `Set`, `Unset`, `Restore`, delete and a reload; the fuzz seeds cover them too.
+
 ## [0.1.10] - 2026-12-13
 
 A full audit of the package against its own docs, against compose-go v2.18.0 and against godotenv v1.5.1. The default mode reads every file already on disk exactly as before; every fix there is on the writer side.

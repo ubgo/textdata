@@ -155,7 +155,7 @@ The only place this package and Compose part ways is a reference to a key define
 
 A reference name is narrower than a key name. A bare `$name` takes letters, digits and `_`, starting with a letter or `_`, and stops at the first other character, so `$spring.url` is `$spring` followed by `.url`. Inside `${…}` the name runs up to the first operator character (`:`, `-`, `+`, `?`), so dotted and bracketed keys are reachable with braces but dashed keys are not: `${MY-KEY}` means "`MY`, with default `KEY`". Rename a dashed key with `_` if you need to reference it. Names are case sensitive.
 
-Single-quoted and backtick values are never expanded: `$`, `$$`, `${…}` and `$(…)` come back exactly as written. That holds when another key refers to the literal one too: `REF=${LIT}` inserts the text as written, without expanding it a second time, as Compose does.
+Single-quoted values, and backtick values in the default mode, are never expanded: `$`, `$$`, `${…}` and `$(…)` come back exactly as written. Under `EscapeCompose` a backtick is plain text, so a backtick value is expanded like a bare one, as in Compose. That holds when another key refers to the literal one too: `REF=${LIT}` inserts the text as written, without expanding it a second time, as Compose does.
 
 <!-- ds:block id=names-q2hc7m4z -->
 **names** · [`examples/dotenv/expansion/main.go:149-165`](../../../examples/dotenv/expansion/main.go#L149-L165)
@@ -288,7 +288,7 @@ A program that reads a token or a connection string needs to know it got a real 
 | a `${scheme:ref}` no installed resolver claims (`${vault:…}` with no vault plugin) | `""` | `*expand.UnknownSchemeError` |
 | `$(command)` with substitution off | kept as written | `*expand.CommandOffError` |
 
-`${VAR:-d}` and `${VAR-d}` still use their default, `${VAR:?msg}` keeps its `*RequiredError`, and a key set to an empty value is set. Single-quoted and backtick values are never expanded, so they never fail. The error is a `*pos.Error` at the `file:line:col` where the entry's value starts, wrapping the typed error, which names the variable and its byte offset inside the decoded value (never a value); every one matches `expand.ErrStrict` ([pinned](ds:block?id=teststrictexpand-59jbhqpv&assert=true)). The runnable program is [`examples/dotenv/strict-env`](../../../examples/dotenv/strict-env/):
+`${VAR:-d}` and `${VAR-d}` still use their default, `${VAR:?msg}` keeps its `*RequiredError`, and a key set to an empty value is set. Single-quoted values, and backtick values in the default mode, are never expanded, so they never fail. The error is a `*pos.Error` at the `file:line:col` where the entry's value starts, wrapping the typed error, which names the variable and its byte offset inside the decoded value (never a value); every one matches `expand.ErrStrict` ([pinned](ds:block?id=teststrictexpand-59jbhqpv&assert=true)). The runnable program is [`examples/dotenv/strict-env`](../../../examples/dotenv/strict-env/):
 
 <!-- ds:block id=dotenv-strict-run-m2v8k5qa -->
 **run** · [`examples/dotenv/strict-env/main.go:38-53`](../../../examples/dotenv/strict-env/main.go#L38-L53)

@@ -19,7 +19,7 @@ func TestEdgeCases_EveryMode(t *testing.T) {
 		// --- empty files, BOM, line endings ---
 		{"empty file", "", "K", none, none},
 		{"only blank lines", "\n\n  \n", "K", none, none},
-		{"byte order mark", "\ufeffK=v\n", "K", none, "v"},
+		{"byte order mark", "\ufeffK=v\n", "K", "v", "v"},
 		{"CRLF", "K=v\r\nL=w\r\n", "L", "w", "w"},
 		{"mixed endings", "K=v\r\nL=w\n", "K", "v", "v"},
 		{"no final newline", "K=v", "K", "v", "v"},
@@ -28,7 +28,7 @@ func TestEdgeCases_EveryMode(t *testing.T) {
 		// --- export and spacing ---
 		{"export", "export K=v\n", "K", "v", "v"},
 		{"export with a tab", "export\tK=v\n", "K", "v", "v"},
-		{"indented export", "  export K=v\n", "K", none, "v"},
+		{"indented export", "  export K=v\n", "K", "v", "v"},
 		{"spaces around =", "K  =  v\n", "K", "v", "v"},
 		{"colon delimiter", "K: v\n", "K", "v", "v"},
 
@@ -44,7 +44,7 @@ func TestEdgeCases_EveryMode(t *testing.T) {
 		{"duplicate key, last wins", "K=1\nK=2\n", "K", "2", "2"},
 		{"key with a space", "A B=v\n", "A B", none, none},
 		{"key with !", "K!=v\n", "K!", none, none},
-		{"Unicode key", "Ключ=v\n", "Ключ", none, "v"},
+		{"Unicode key", "Ключ=v\n", "Ключ", "v", "v"},
 
 		// --- Unicode and long lines ---
 		{"Unicode value", "K=héllo→ 日本\n", "K", "héllo→ 日本", "héllo→ 日本"},

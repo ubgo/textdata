@@ -18,7 +18,7 @@ go install github.com/ubgo/textdata/dotenv/cli/cmd/dotenvctl@latest    # the CLI
 go install github.com/ubgo/textdata/cmd/textdatactl@latest             # or the umbrella CLI: textdatactl dotenv …
 ```
 
-Status: released; the current tag is `dotenv/v0.1.10`.
+Status: released; the current tag is `dotenv/v0.1.11`.
 
 **Quickstart** — open a file, read a value raw and expanded, change another, save. The comment and the reference survive byte for byte:
 
@@ -700,10 +700,11 @@ Every `.env` construct in common use, including the full [Docker Compose interpo
 | Backtick multiline | ``KEY=`line one``<br>``line two` `` | ✅ — default mode only |
 | Double-quoted multiline | `KEY="line one`<br>`line two"` | ✅ |
 | Spaces around `=` | `KEY = value` | ✅ |
-| `export` prefix | `export KEY=value` | ✅ |
+| `export` prefix | `export KEY=value`, `  export KEY=value` | ✅ — indented too |
 | Empty value | `KEY=` | ✅ |
 | `KEY: value` — colon delimiter | `FOO: bar` | ✅ — in the Compose grammar and Node dotenv's parser; the author's delimiter and the spacing around it are preserved on edit |
-| Key charset: letters, digits, `_` `.` `-` `[` `]` | `spring.datasource.url=x`, `2FA_SECRET=x` | ✅ — Compose's charset, a superset of Node dotenv's and godotenv's `[\w.-]`; ASCII letters and digits in the default mode, any Unicode letter or digit under `EscapeCompose`, as in Compose |
+| Key charset: letters, digits, `_` `.` `-` `[` `]` | `spring.datasource.url=x`, `2FA_SECRET=x`, `Ключ=x` | ✅ — Compose's charset, a superset of Node dotenv's and godotenv's `[\w.-]`: any Unicode letter or digit, in both modes |
+| UTF-8 byte order mark | a BOM before the first line | ✅ — skipped when reading, kept when writing back, in both modes |
 
 ### Comments
 
@@ -759,16 +760,14 @@ A Windows path or a regex belongs in single quotes, where a backslash means itse
 
 ### Line grammar by mode
 
-`EscapeCompose` also reads lines with Compose's grammar, so a file Docker Compose reads means the same here; every row is pinned against the compose-go v2.18.0 line that decides it in `compose_grammar_test.go`. The default grammar is unchanged since `v0.1.4`, so files already on disk read as they always have.
+`EscapeCompose` also reads lines with Compose's grammar, so a file Docker Compose reads means the same here; every row is pinned against the compose-go v2.18.0 line that decides it in `compose_grammar_test.go`. The default grammar reads every line `v0.1.4` read the same way. Both modes skip a leading UTF-8 byte order mark (and keep it when writing back), accept indentation before `export`, and take any Unicode letter or digit in a key; up to `v0.1.10` the default mode dropped those three kinds of line (`TestOnceDroppedLines`). Where the modes still differ:
 
 | In the file | `EscapeExtended` (default) | `EscapeCompose` |
 |---|---|---|
 | `K=a<tab>#b` | `a`: a tab or a space before `#` starts a comment | `a<tab>#b`: only a space before `#` does |
 | a CRLF file with `K="a`, `b"` on two lines | `a\nb`: the CR is part of the line ending | `a\r\nb`: the CR is part of the value |
 | ``K=`a b` `` | `a b`: backticks quote a literal value | `` `a b` ``: plain text, backticks included, and interpolated |
-| a UTF-8 byte order mark before the first key | the first line is not a pair | skipped |
-| `Ключ=v`, `é9=v` | not a pair: keys are ASCII | a pair |
-| `\v`, `\f` or U+00A0 around a key or before a value, a space before `export` | not blanks | blanks, as Compose's `isSpace` |
+| `\v`, `\f` or U+00A0 around a key, before a value or before `export` | not blanks: only spaces and tabs are | blanks, as Compose's `isSpace` |
 | trailing Unicode space after a bare value | kept (only spaces and tabs are trimmed) | trimmed |
 
 A random comparison of `EscapeCompose` against compose-go v2.18.0 (about 180,000 generated files and 580,000 values per run, mixing every rule above) finds no difference outside the ones listed below.
@@ -791,8 +790,7 @@ The default mode is this package's own dialect: it is close to godotenv (v1.5.1)
 | `'it\'s'` | `it\` | `it\'s` |
 | ``K=`tick` `` | `tick` | `` `tick` `` |
 | `K=a<VT>` | `a<VT>` | `a`: every Unicode space is trimmed |
-| a byte order mark, a Unicode key | not a pair | an error for the whole file |
-| `  export K=v` | not a pair | `K=v` |
+| a byte order mark, a Unicode key | skipped; a pair | an error for the whole file |
 
 ### Interpolation
 
@@ -814,10 +812,10 @@ Applied to unquoted and double-quoted values only. Covers the full [Docker Compo
 | Cycles terminate: the re-entering reference sees only the lines above it, then the Lookuper, else `""` | `A=a${B}`, `B=b${A}` → `A` is `ab`, `B` is `ba` | ✅ — Compose gives `ba` too, and `a` for `A` because it never reads ahead |
 | Unresolved → `""`, not an error | `${NOPE}` | ✅ |
 | **Single quotes suppress it** when you read that key | `B='${A}'` → `${A}` | ✅ — but see the note below the table |
-| **Backticks suppress it** | ``B=`${A}` `` → `${A}` | ✅ |
+| **Backticks suppress it** | ``B=`${A}` `` → `${A}` | ✅ — default mode only; under `EscapeCompose` a backtick is plain text and is interpolated, as in Compose |
 | `${VAR/foo/bar}` shell-style edits | — | ❌ not supported by Compose either |
 
-A single-quoted or backtick value is literal everywhere, including when another value references it: with `B='${A}'` and `C=${B}`, `C` is the text `${A}` ([expansion guide, step 6](../docs/guides/dotenv/expansion.md#step-5--know-which-names-a-reference-can-reach)).
+A single-quoted value (and a backtick one in the default mode) is literal everywhere, including when another value references it: with `B='${A}'` and `C=${B}`, `C` is the text `${A}` ([expansion guide, step 6](../docs/guides/dotenv/expansion.md#step-5--know-which-names-a-reference-can-reach)).
 
 A key that refers to itself sees the definition above it, as in Docker Compose: `A=1` then `A=${A}2` gives `12`, and `ZONE=${ZONE:-x}` with no earlier `ZONE` asks your Lookuper, then gives `x` ([expansion guide, step 4](../docs/guides/dotenv/expansion.md#step-4--nest-chain-and-extend-a-value)).
 
@@ -955,7 +953,7 @@ func Example_expansion() {
 }
 ```
 
-Single-quoted and backtick values are not interpolated — `SECRET='${A}'` means the literal text `${A}`, whether you read `SECRET` directly or through another value that references it. Expanding it would silently replace a value the author explicitly marked as literal.
+Single-quoted values, and backtick values in the default mode, are not interpolated — `SECRET='${A}'` means the literal text `${A}`, whether you read `SECRET` directly or through another value that references it. Expanding it would silently replace a value the author explicitly marked as literal.
 
 Expansion is depth-bounded, so a reference cycle terminates instead of hanging the caller.
 

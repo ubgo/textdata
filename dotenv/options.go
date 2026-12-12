@@ -13,8 +13,10 @@ import (
 // EscapeMode selects how quoted values are decoded: which backslash sequences
 // inside double quotes become other characters, and whether `\'` keeps a
 // single-quoted value open. EscapeCompose also selects Compose's line grammar
-// (inline comments, carriage returns, backticks, the byte order mark, the key
-// charset and blanks); see EscapeCompose.
+// where the default differs (inline comments, carriage returns, backticks and
+// blanks); see EscapeCompose. Both modes skip a leading byte order mark,
+// accept indentation before `export` and take any Unicode letter or digit in
+// a key.
 //
 // The two modes disagree on real files, which is why this is a choice rather
 // than a default someone has to work around: `"cost \$5"` is `cost \$5` under
@@ -32,9 +34,11 @@ const (
 	// backtick values are fully literal. This is the default, and this
 	// package's own dialect: it is close to godotenv and Node dotenv, which
 	// also decode \n and \r, but not the same (godotenv, for one, drops the
-	// backslash of every other sequence, so "\t" is "t" there). Its grammar is
-	// unchanged since v0.1.4, so files already on disk read the same; the
-	// README lists where it differs from godotenv and from Compose.
+	// backslash of every other sequence, so "\t" is "t" there). Its line
+	// grammar reads every line v0.1.4 read the same way; since v0.1.11 it also
+	// reads three kinds of line it used to drop (a leading byte order mark, an
+	// indented `export`, a Unicode key). The README lists where it differs
+	// from godotenv and from Compose.
 	EscapeExtended EscapeMode = iota
 
 	// EscapeCompose reads quoted values exactly as Docker Compose does
@@ -55,10 +59,12 @@ const (
 	//   - a carriage return before a line break inside a quoted value is part
 	//     of the value;
 	//   - a backtick is plain text, not a quote;
-	//   - a leading UTF-8 byte order mark is skipped;
-	//   - a key may hold any Unicode letter or digit, and the blanks around a
-	//     key, before a value and before `export` are Compose's (\v, \f and
-	//     U+00A0 too).
+	//   - the blanks around a key, before a value and before `export` are
+	//     Compose's (\v, \f and U+00A0 too), where the default mode skips
+	//     only spaces and tabs.
+	//
+	// The byte order mark, indentation before `export` and Unicode keys are
+	// read the same way in both modes.
 	//
 	// Set writes only what Compose reads back: no backtick quotes, `\'` for a
 	// single quote inside a literal value, and a CRLF file's value line breaks

@@ -34,6 +34,9 @@ func TestSyntaxConformance(t *testing.T) {
 		{rule: "spaces around equals", input: "K = v\n", key: "K", want: "v"},
 		{rule: "empty value", input: "K=\n", key: "K", want: ""},
 		{rule: "export prefix", input: "export K=v\n", key: "K", want: "v"},
+		{rule: "indented export prefix", input: "  export K=v\n", key: "K", want: "v"},
+		{rule: "Unicode key", input: "Ключ=v\n", key: "Ключ", want: "v"},
+		{rule: "byte order mark is skipped", input: "\ufeffK=v\n", key: "K", want: "v"},
 
 		// --- comments ---
 		{rule: "comment after quoted value", input: `API_KEY="value" # comment` + "\n",

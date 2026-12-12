@@ -186,10 +186,10 @@ func ExampleParse_syntaxDelimiter() {
 // snippet:start syn_Keys
 
 // ExampleParse_syntaxKeys shows which keys are pairs and what happens to a
-// line that is not one. Keys use Docker Compose's charset: letters, digits,
-// _ . - [ ]. Anything else, or a line with no delimiter and more than one
-// word, is kept verbatim as KindOther and never becomes a key. A single bare
-// name is a Compose inherited declaration.
+// line that is not one. Keys use Docker Compose's charset: any Unicode letter
+// or digit, and _ . - [ ]. Anything else, or a line with no delimiter and
+// more than one word, is kept verbatim as KindOther and never becomes a key.
+// A single bare name is a Compose inherited declaration.
 func ExampleParse_syntaxKeys() {
 	src := "2FA_SECRET=a\n" +
 		"spring.datasource.url=b\n" +
@@ -208,7 +208,7 @@ func ExampleParse_syntaxKeys() {
 		fmt.Printf("%-9s key=%q raw=%q\n", e.Kind, e.Key, e.Raw[0])
 	}
 	// Output:
-	// keys: [2FA_SECRET spring.datasource.url MY-SERVICE-TOKEN SERVICES[0]]
+	// keys: [2FA_SECRET spring.datasource.url MY-SERVICE-TOKEN SERVICES[0] Ké]
 	// pair      key="2FA_SECRET" raw="2FA_SECRET=a"
 	// pair      key="spring.datasource.url" raw="spring.datasource.url=b"
 	// pair      key="MY-SERVICE-TOKEN" raw="MY-SERVICE-TOKEN=c"
@@ -216,7 +216,7 @@ func ExampleParse_syntaxKeys() {
 	// other     key="" raw="HAS KEY=e"
 	// other     key="" raw="K!=f"
 	// other     key="" raw="=no key"
-	// other     key="" raw="Ké=g"
+	// pair      key="Ké" raw="Ké=g"
 	// other     key="" raw="just some text"
 	// inherited key="HOME" raw="HOME"
 }

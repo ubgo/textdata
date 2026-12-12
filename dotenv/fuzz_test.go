@@ -22,6 +22,7 @@ func FuzzParseRender(f *testing.F) {
 		"A=${B}\n", "A=$$\n", "A=\"unterminated\n", "=bad\n",
 		"A=a=b\n", "   \n\t\n", "A=héllo\n", "A=\\\n",
 		"\ufeffA=1\n", "A=\"x\r\ny\"\r\n", "Ключ=v\n", "A=a\t#b\n",
+		"  export A=1\n", "\ufeff\texport Ключ: v\n",
 	} {
 		f.Add(s)
 	}
@@ -75,7 +76,7 @@ func FuzzSetRoundTrip(f *testing.F) {
 		for _, m := range modes {
 			for _, src := range []string{
 				"K=placeholder\n", "A=x\nK='p' # c\n", "A=x\nK=\"p\"#c\n", "A=x\r\nK=p\r\n",
-				"K=\"p\" junk\n", "\ufeffK=p\n",
+				"K=\"p\" junk\n", "\ufeffK=p\n", "  export K=p # c\n",
 			} {
 				setRoundTrip(t, m, src, value)
 			}
@@ -218,6 +219,7 @@ func FuzzDisableEnableIsReversible(f *testing.F) {
 	for _, s := range []string{
 		"A=1\n", "  A  =  1  \n", "export A=1 # note\n", "A=\"one\ntwo\"\n",
 		"A=1\r\n", "A=\n", "A='lit'\n", "A=`tick`\n", "#A=1\n", "   #  A=1\n", "\ufeffA=1\n",
+		"  export A=1\n", "\ufeff\texport A: v\n",
 	} {
 		f.Add(s)
 	}

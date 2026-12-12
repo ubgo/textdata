@@ -61,7 +61,7 @@ func TestSet_CarriageReturnWriter(t *testing.T) {
 // TestInvalidKey pins that an edit whose key the grammar would not read back
 // is refused instead of writing a line that reads as another key or nothing.
 func TestInvalidKey(t *testing.T) {
-	for _, key := range []string{"", "A B", "K=V", "K\nX", "#K", "export K", "Ké", "K:", "K#"} {
+	for _, key := range []string{"", "A B", "K=V", "K\nX", "#K", "export K", "K!", "K:", "K#"} {
 		f := Parse("A=1\n")
 		if f.Set(key, "v") {
 			t.Errorf("Set(%q) reported created", key)
@@ -89,13 +89,15 @@ func TestInvalidKey(t *testing.T) {
 		}
 	}
 
-	// A key valid under one grammar only.
-	c := Parse("", WithEscapes(EscapeCompose))
-	if !c.Set("Ké", "v") {
-		t.Error("EscapeCompose refused a Unicode key Compose reads")
-	}
-	if err := c.SaveAs(filepath.Join(t.TempDir(), ".env")); err != nil {
-		t.Errorf("SaveAs: %v", err)
+	// A Unicode key is read by both grammars, so both write it.
+	for _, mode := range []EscapeMode{EscapeExtended, EscapeCompose} {
+		c := Parse("", WithEscapes(mode))
+		if !c.Set("Ké", "v") {
+			t.Errorf("mode %v refused a Unicode key it reads", mode)
+		}
+		if err := c.SaveAs(filepath.Join(t.TempDir(), ".env")); err != nil {
+			t.Errorf("mode %v SaveAs: %v", mode, err)
+		}
 	}
 }
 
