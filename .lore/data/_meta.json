@@ -5,8 +5,12 @@
   ],
   "format": 2,
   "migrated_at": "2026-11-19T09:51:22Z",
-  "migrated_by": "khanakia <khanakia@gmail.com>",
-  "migrated_via": "claude_code (agent:auto/claude_code/afbe7e)",
+  "migrated_by": "khanakia",
+  "migrated_via": "agent",
   "min_lore_version": "0.1.18",
-  "project_id": "prj_01a1bb14e8b671d8b096f2815781e6ef"
+  "project_id": "prj_01a1bb14e8b671d8b096f2815781e6ef",
+  "repo_id": "rep_8adc858c5f087c67b84080c669a174d9",
+  "urls": [
+    "github.com/ubgo/textdata"
+  ]
 }
