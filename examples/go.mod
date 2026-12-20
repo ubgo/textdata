@@ -25,7 +25,7 @@ require (
 	github.com/spf13/pflag v1.0.9 // indirect
 	github.com/ubgo/buildinfo v0.1.2 // indirect
 	github.com/ubgo/voltkit/output v0.2.0 // indirect
-	github.com/ubgo/voltkit/versioncmd v0.2.1 // indirect
+	github.com/ubgo/voltkit/versioncmd v0.2.3 // indirect
 	golang.org/x/sys v0.47.0 // indirect
 	golang.org/x/term v0.45.0 // indirect
 )

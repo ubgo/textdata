@@ -9,7 +9,7 @@ require (
 	github.com/ubgo/textdata/clikit v0.1.4
 	github.com/ubgo/textdata/dotenv/cli v0.1.4
 	github.com/ubgo/textdata/jsonc/cli v0.1.5
-	github.com/ubgo/voltkit/versioncmd v0.2.1
+	github.com/ubgo/voltkit/versioncmd v0.2.3
 )
 
 require (
