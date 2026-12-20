@@ -8,7 +8,7 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/ubgo/textdata v0.1.8
 	github.com/ubgo/textdata/clikit v0.1.7
-	github.com/ubgo/textdata/jsonc v0.1.9
+	github.com/ubgo/textdata/jsonc v0.1.11
 )
 
 require (
